@@ -225,7 +225,7 @@ void main(){
  float s=sin(k*PI); p+=s*.12*vec3(sin(h*40.),cos(h*71.),sin(h*97.));
  gl_Position=uVP*vec4(p,1.);
  float glow=timeGlow(t); float flash=uPlay*max(glow-.6,0.);
- float size=(.0045+.034*e*e)*(1.+flash*.5)*uH/(gl_Position.w*uTanF);
+ float size=(.0045+.034*e*e)*(1.+flash*.5)*uH/(max(gl_Position.w,1e-3)*uTanF);
  float px=clamp(size,1.6,uH*.09); gl_PointSize=px;
  float fade=min(1.,size/1.6); 
  float w=(.10+.9*e*e)*glow*facing(p)*fade*fade*nearFade(gl_Position.w);
@@ -234,10 +234,11 @@ void main(){
 const FS_POINT=HEAD+`in vec2 vW; flat in vec3 vS; out vec4 o;
 void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q);if(r>1.)discard;
  float edge=1.-r; float core=exp(-r*r*22.); float shape;
- if(vS.x<-.1&&vS.z>5.){float a=atan(q.y,q.x)+vS.y;float k=2.+floor(-vS.x*4.);
+ if(vS.x<-.1&&vS.z>5.){float a=(r<1e-3?0.:atan(q.y,q.x))+vS.y;float k=2.+floor(-vS.x*4.);
   float ray=pow(abs(cos(a*k*.5)),40.)+.6*pow(abs(cos(a*(k+1.)*.5+1.3)),60.);shape=core+ray*edge*edge*.75;}
  else shape=core+max(vS.x,0.)*.28*edge*edge+.05*edge;
- o=vec4(vW*shape,0.,1.);}`;
+ // atan(0,0) ist nicht definiert und ergibt auf manchen Grafikchips (iPad) NaN: ein einziger solcher Bildpunkt blitzt über das Leuchten lila auf
+ vec2 c=vW*shape;if(!(c.x>=0.&&c.x<64.&&c.y>=0.&&c.y<64.))discard;o=vec4(c,0.,1.);}`;
 const VS_ARC=HEAD+FORMS+`
 layout(location=0)in vec4 aLL; layout(location=1)in vec3 aTTE; out vec2 vW; uniform float uArc;
 vec3 arc(int m,float s,float n){vec2 g=mix(aLL.xy,aLL.zw,s);float b=4.*s*(1.-s);
