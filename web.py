@@ -1,0 +1,180 @@
+"""Erzeugt eine eigenständige 3D-Webseite (eine HTML-Datei, läuft offline) aus einem oder mehreren Tagen.
+
+Beispiel:  python web.py                                (heute, bis jetzt)
+           python web.py --date 2026-09-28 2020-03-11
+"""
+
+import argparse
+import base64
+import gzip
+import json
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import requests
+
+from cameo import label
+from fetch import DATA_DIR, load_day
+from palette import ABSOLUTE, STOPS, relative_scale
+from render import JITTER_DEG
+
+HERE = Path(__file__).parent
+LEGAL = HERE / "seiten" / "impressum.html"
+EVENT = np.dtype([("lon", "<i2"), ("lat", "<i2"), ("t", "<u2"), ("tone", "<i2"),
+                  ("gold", "i1"), ("echo", "u1"), ("pad", "<u2")])
+
+
+# Natural Earth, 1:50 Mio., gemeinfrei
+MAP_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/{}.geojson"
+MAP_LAYERS = {"coast": "ne_50m_coastline", "border": "ne_50m_admin_0_boundary_lines_land"}
+
+
+def pack_map(name: str) -> bytes:
+    """Kartenlinien als einzelne Strecken: je zwei Punkte (Länge, Breite) als int16."""
+    cache = DATA_DIR / f"{name}.geojson"
+    if not cache.exists():
+        r = requests.get(MAP_URL.format(name), timeout=60)
+        r.raise_for_status()
+        r.json()  # nur gültige Dateien speichern
+        DATA_DIR.mkdir(exist_ok=True)
+        cache.write_bytes(r.content)
+    parts = []
+    for f in json.loads(cache.read_text(encoding="utf-8"))["features"]:
+        g = f["geometry"]
+        for line in [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]:
+            p = np.asarray(line, float)[:, :2]
+            parts.append(np.stack([p[:-1], p[1:]], axis=1).reshape(-1, 2))
+    return np.round(np.concatenate(parts) / [180, 90] * 32767).astype("<i2").tobytes()
+
+
+def _echo(mentions: pd.Series) -> np.ndarray:
+    """Medienecho 0..1, logarithmisch; 250 Erwähnungen = 1 (für alle Tage gleich)."""
+    return np.clip(np.log1p(mentions.to_numpy()) / np.log1p(250), 0, 1)
+
+
+def pack_events(df: pd.DataFrame, rng: np.random.Generator) -> bytes:
+    n = len(df)
+    spread = df.geo_type.map(JITTER_DEG).fillna(0.5).to_numpy()
+    dx, dy = rng.normal(0, 1, (2, n)) * spread * 0.6
+    lat = np.clip(df.lat.to_numpy() + dy, -89, 89)
+    lon = df.lon.to_numpy() + dx / np.cos(np.radians(lat)).clip(0.3)
+    lon = (lon + 180) % 360 - 180
+    out = np.zeros(n, EVENT)
+    out["lon"] = np.round(lon / 180 * 32767)
+    out["lat"] = np.round(lat / 90 * 32767)
+    # Meldungen kommen in 15-Minuten-Paketen; innerhalb des Pakets zufällig verteilen
+    out["t"] = np.floor((df.minute.to_numpy() + rng.random(n) * 15) / 1440 * 65535)
+    out["tone"] = np.round(np.clip(df.tone.to_numpy(), -100, 100) / 100 * 32767)
+    out["gold"] = np.round(df.goldstein.fillna(0).to_numpy() / 10 * 127)
+    out["echo"] = np.round(_echo(df.mentions) * 255)
+    return out.tobytes()
+
+
+def pack_arcs(df: pd.DataFrame, count: int) -> bytes:
+    """Die meistbeachteten Ereignisse zwischen zwei verschiedenen Orten, je Ortspaar eines."""
+    e = df.dropna(subset=["a1_lat", "a1_lon", "a2_lat", "a2_lon"])
+    dlon = (e.a2_lon - e.a1_lon + 180) % 360 - 180
+    dist = np.hypot(e.a2_lat - e.a1_lat, dlon * np.cos(np.radians((e.a1_lat + e.a2_lat) / 2)))
+    e = e.assign(dlon=dlon)[dist > 2.5].sort_values("mentions", ascending=False, kind="stable")
+    a = e.a1_lat.round(1).astype(str) + "," + e.a1_lon.round(1).astype(str)
+    b = e.a2_lat.round(1).astype(str) + "," + e.a2_lon.round(1).astype(str)
+    key = np.where(a <= b, a + "|" + b, b + "|" + a)
+    e = e[~pd.Series(key, index=e.index).duplicated()].head(count)
+    cols = [np.radians(e.a1_lon), np.radians(e.a1_lat), np.radians(e.a1_lon + e.dlon), np.radians(e.a2_lat),
+            (e.minute + 7.5) / 1440, e.tone, _echo(e.mentions)]
+    return np.stack([np.asarray(c, np.float32) for c in cols], axis=1).astype("<f4").tobytes()
+
+
+def pack_details(df: pd.DataFrame) -> bytes:
+    """Angaben für die Anzeige beim Anklicken, in der Reihenfolge der Punkte. Texte stehen nur einmal in Listen."""
+    out = {}
+    columns = {"place": df.place, "url": df.url, "actor1": df.actor1, "actor2": df.actor2, "kind": df.event_code.map(label)}
+    for name, col in columns.items():
+        codes, values = pd.factorize(col.fillna(""))
+        out[name] = {"i": codes.tolist(), "v": list(values)}
+    for name in ("mentions", "sources", "geo_type"):
+        out[name] = df[name].fillna(0).astype(int).tolist()
+    raw = json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode()
+    return gzip.compress(raw, 9, mtime=0)
+
+
+def _b64(raw: bytes) -> str:
+    return base64.b64encode(raw).decode()
+
+
+def _variant(df: pd.DataFrame, arcs: int) -> dict:
+    """Kennzahlen und Bögen einer Quellenauswahl; die Punkte selbst teilen sich alle Auswahlen."""
+    step = df.groupby(df.minute // 15)
+    return {
+        "n": len(df), "mean": round(float(df.tone.mean()), 2), "scale": relative_scale(df.tone.to_numpy()),
+        "count": step.size().reindex(range(96), fill_value=0).tolist(),
+        "tone": step.tone.mean().reindex(range(96)).fillna(0).round(3).tolist(),
+        "arcs": _b64(pack_arcs(df, arcs)),
+    }
+
+
+def _end(day: date, df: pd.DataFrame) -> float:
+    """Wie weit der Tag reicht, 0..1; beim laufenden Tag bis zur letzten geladenen Viertelstunde."""
+    return 1 if day < datetime.now(timezone.utc).date() else (int(df.minute.max()) + 15) / 1440
+
+
+def today(translated: bool) -> date:
+    """Der laufende Tag (UTC); kurz nach Mitternacht, solange es noch keine Meldungen gibt, der Vortag."""
+    day = datetime.now(timezone.utc).date()
+    try:
+        load_day(day, translated)
+        return day
+    except RuntimeError:
+        print(f"  Für {day} gibt es noch keine Meldungen, nehme den Vortag")
+        return day - timedelta(days=1)
+
+
+def build_day(day: date, arcs: int, translated: bool) -> dict:
+    df = load_day(day, translated)
+    if not translated:
+        df = df.assign(translated=False)
+    # Erst die englischen, dann die übersetzten: „nur englisch“ ist damit einfach der Anfang der Liste
+    df = df.sort_values(["translated", "minute"], kind="stable").reset_index(drop=True)
+    english = df[~df.translated]
+    parts = [english] + ([df[df.translated]] if translated else [])
+    seed = int(day.strftime("%Y%m%d"))
+    events = b"".join(pack_events(p, np.random.default_rng(seed + i)) for i, p in enumerate(parts))
+    print(f"  {day}: " + " + ".join(f"{len(p)}" for p in parts) + " Ereignisse")
+    return {
+        "date": day.isoformat(), "end": _end(day, df), "events": _b64(events), "details": _b64(pack_details(df)),
+        "variants": [_variant(v, arcs) for v in ([english, df] if translated else [english])],
+    }
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--date", nargs="+", type=date.fromisoformat,
+                   help="ein oder mehrere Tage, JJJJ-MM-TT (Standard: heute, bis jetzt)")
+    p.add_argument("--boegen", type=int, default=1500, help="Anzahl der Verbindungsbögen (Standard 1500)")
+    p.add_argument("--nur-englisch", action="store_true",
+                   help="übersetzte Meldungen weglassen (Standard: alle Sprachen, auf der Seite umschaltbar)")
+    p.add_argument("--uebersetzt", action="store_true", help=argparse.SUPPRESS)  # früherer Schalter, jetzt Standard
+    p.add_argument("--out", type=Path, default=HERE / "out" / "weltstimmung_3d.html")
+    p.add_argument("--online", action="store_true", help="Webauftritt mit Impressum nach site/ schreiben (statt --out)")
+    args = p.parse_args()
+    if args.online:
+        legal = LEGAL.read_text(encoding="utf-8")
+        if "[AUSFÜLLEN: " in legal.split("</style>")[-1]:
+            p.error(f"In {LEGAL.relative_to(HERE)} fehlen noch Angaben (Stellen mit [AUSFÜLLEN: …]).")
+        args.out = HERE / "site" / "index.html"
+    days = args.date or [today(not args.nur_englisch)]
+    data = {"online": args.online, "absolute": ABSOLUTE, "stops": STOPS,
+            "map": {k: base64.b64encode(pack_map(v)).decode() for k, v in MAP_LAYERS.items()},
+            "days": [build_day(d, args.boegen, not args.nur_englisch) for d in days]}
+    html = (HERE / "web_template.html").read_text(encoding="utf-8").replace("/*DATA*/null", json.dumps(data))
+    args.out.parent.mkdir(exist_ok=True)
+    args.out.write_text(html, encoding="utf-8")
+    if args.online:
+        (args.out.parent / LEGAL.name).write_text(legal, encoding="utf-8")
+    print(f"  → {args.out} ({args.out.stat().st_size / 1e6:.1f} MB)")
+
+
+if __name__ == "__main__":
+    main()
