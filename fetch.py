@@ -10,7 +10,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-BASE = "http://data.gdeltproject.org/gdeltv2"
+BASE = "https://data.gdeltproject.org/gdeltv2"
 DATA_DIR = Path(__file__).parent / "data"
 
 # Spaltenindizes im GDELT-2.0-Event-Export (61 Spalten, tab-getrennt)
