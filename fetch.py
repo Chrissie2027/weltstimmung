@@ -10,7 +10,8 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-BASE = "https://data.gdeltproject.org/gdeltv2"
+# Direkt aus dem Speicher von GDELT: data.gdeltproject.org meldet neue Dateien bis zu einer Stunde lang als fehlend
+BASE = "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2"
 DATA_DIR = Path(__file__).parent / "data"
 
 # Spaltenindizes im GDELT-2.0-Event-Export (61 Spalten, tab-getrennt)
@@ -68,7 +69,7 @@ def _download(url: str) -> pd.DataFrame | None | bool:
                 dtype={6: str, 16: str, 26: str, 52: str, 53: str, 60: str},
                 quoting=3,
             ).rename(columns=COLUMNS)
-        except (requests.RequestException, zipfile.BadZipFile):
+        except (requests.RequestException, zipfile.BadZipFile, ValueError, IndexError):  # auch leere oder kaputte Dateien
             continue
     return False
 
