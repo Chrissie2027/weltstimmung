@@ -9,6 +9,7 @@ import base64
 import gzip
 import hashlib
 import json
+import shutil
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -23,6 +24,24 @@ from themen import mood, topics
 
 HERE = Path(__file__).parent
 LEGAL = HERE / "seiten" / "impressum.html"
+# Vorschau beim Teilen: Messenger verlangen vollständige Adressen, deshalb steht hier die der veröffentlichten Seite
+SITE_URL = "https://chrissie2027.github.io/weltstimmung/"
+ASSETS = ("vorschau.jpg", "symbol.svg", "symbol.png")
+HEAD = f"""<link rel="icon" href="symbol.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="symbol.png">
+<link rel="canonical" href="{SITE_URL}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="Weltstimmung">
+<meta property="og:url" content="{SITE_URL}">
+<meta property="og:title" content="Weltstimmung: die Nachrichten des Tages als Licht">
+<meta property="og:description" content="Jeder Lichtpunkt ist ein Ereignis aus den Nachrichten. Die Farbe zeigt, ob negativ oder positiv berichtet wird.">
+<meta property="og:image" content="{SITE_URL}vorschau.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Globus aus farbigen Lichtpunkten und Lichtbögen vor dunklem Hintergrund">
+<meta name="twitter:card" content="summary_large_image">"""
 # Streuung in Grad je GDELT-Geotyp: 1=Land, 2/5=Bundesstaat, 3/4=Stadt
 JITTER_DEG = {1: 2.2, 2: 0.9, 5: 0.9, 3: 0.12, 4: 0.12}
 EVENT = np.dtype([("lon", "<i2"), ("lat", "<i2"), ("t", "<u2"), ("tone", "<i2"),
@@ -181,10 +200,13 @@ def main() -> None:
         for old in args.out.parent.glob("texte-*.js"):
             old.unlink()
         (args.out.parent / data["extra"]).write_text(f"EXTRA({extra})", encoding="utf-8")
-    html = (HERE / "web_template.html").read_text(encoding="utf-8").replace("/*DATA*/null", json.dumps(data).replace("<", "\\u003c"))
+    html = (HERE / "web_template.html").read_text(encoding="utf-8")
+    html = html.replace("<!--ONLINE-->\n", HEAD + "\n" if args.online else "").replace("/*DATA*/null", json.dumps(data).replace("<", "\\u003c"))
     args.out.write_text(html, encoding="utf-8")
     if args.online:
         (args.out.parent / LEGAL.name).write_text(legal, encoding="utf-8")
+        for name in ASSETS:
+            shutil.copyfile(LEGAL.parent / name, args.out.parent / name)
     print(f"  → {args.out} ({args.out.stat().st_size / 1e6:.1f} MB)")
 
 

@@ -62,4 +62,9 @@ sechs Minuten abspielen, auf Wunsch mit Klang (Tonhöhe = Tonalität, verstimmt 
 Lokal prüfen: `.venv/bin/python web.py --online` schreibt nach `site/`. Kartentexte und Weltkarte liegen dort in einer eigenen
 Datei `texte-….js`, die erst nach dem ersten Bild geladen wird. Suchmaschinen sind ausgeschlossen, bis die Zeile
 `<meta name="robots" content="noindex">` in `web_template.html` und `seiten/impressum.html` entfernt wird.
+
+**Vorschau beim Teilen:** Titel, Beschreibung und Adresse stehen in `web.py` (`HEAD`, `SITE_URL`), Bild und Symbol in `seiten/`
+(`vorschau.jpg`, `symbol.svg`, `symbol.png`). Das Bild ist fest und wird nicht stündlich erneuert, weil Messenger es lange
+zwischenspeichern. Wer es austauscht, gibt ihm am besten einen neuen Namen.
+
 In öffentlichen Repositories schaltet GitHub den Zeitplan nach 60 Tagen ohne Änderungen ab; unter *Actions* wieder einschalten.
