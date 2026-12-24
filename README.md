@@ -39,7 +39,9 @@ sechs Minuten abspielen, auf Wunsch mit Klang (Tonhöhe = Tonalität, verstimmt 
 
 - **Einstieg:** erklärt in einem Satz, was man sieht, und dient beim Laden zugleich als Ladeanzeige.
 - **Themen des Tages** (Knopf oder Taste N): worüber besonders viele Medien mit eigenen Texten berichten. `themen.py` gruppiert die
-  Artikel nach gemeinsamen Wörtern in ihren Adressen; gleichlautende Texte zählen einmal. Ein Klick fliegt zum Ort.
+  Artikel nach gemeinsamen Wörtern in ihren Adressen; gleichlautende Texte zählen einmal. `ueberschriften.py` holt dazu
+  die Originalüberschrift des verlinkten Artikels (einmal je Artikel, höchstens eine Minute je Lauf, gemerkt in `data/`);
+  passt sie nicht zur Adresse oder ist sie nicht erreichbar, bleibt die aus der Adresse gebildete. Ein Klick fliegt zum Ort.
 - **Länder:** In der Themenliste (oder mit Taste L) lässt sich ein Land wählen. Seine Ereignisse werden hervorgehoben, dazu kommen mittlere
   Tonalität und Themen von dort. Direkt aufrufbar mit `?land=germany` (Kennung = englischer Name, siehe `laender.py`). Gelistet sind Länder ab 20 Meldungen.
 - Überlagern sich Punkte, wird ihre *mittlere Tonalität* eingefärbt.

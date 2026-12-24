@@ -23,6 +23,7 @@ from fetch import DATA_DIR, load_day
 from laender import NAMES, NAMES_EN, SAME, slug
 from palette import ABSOLUTE, STOPS, STOPS_CVD, relative_scale
 from themen import countries, mood, topics
+from ueberschriften import improve
 
 HERE = Path(__file__).parent
 LEGAL = HERE / "seiten" / "impressum.html"
@@ -189,11 +190,19 @@ def build_day(day: date, arcs: int, translated: bool) -> dict:
     seed = int(day.strftime("%Y%m%d"))
     events = b"".join(pack_events(p, np.random.default_rng(seed + i)) for i, p in enumerate(parts))
     print(f"  {day}: " + " + ".join(f"{len(p)}" for p in parts) + " Ereignisse")
+    variants = [english, df] if translated else [english]
     return {
         "date": day.isoformat(), "end": _end(day, df), "events": _b64(events), "details": _b64(pack_details(df)),
-        "lands": [countries(v) for v in ([english, df] if translated else [english])],
-        "variants": [_variant(v, arcs) for v in ([english, df] if translated else [english])],
+        "lands": [countries(v) for v in variants],
+        "variants": [_variant(v, arcs) for v in variants],
     }
+
+
+def all_topics(days: list[dict]) -> list[dict]:
+    """Alle Themen, die der Welt zuerst, dann die der Länder mit den meisten Meldungen."""
+    world = [t for d in days for v in d["variants"] for t in v["topics"]]
+    lands = sorted((c for d in days for v in d["lands"] for c in v.values()), key=lambda c: -c["n"])
+    return world + [t for c in lands for t in c["topics"]]
 
 
 def write_page(path: Path, template: str, data: dict, lang: str, other: str) -> None:
@@ -233,6 +242,7 @@ def main() -> None:
     data = {"online": args.online, "absolute": ABSOLUTE, "palettes": [STOPS, STOPS_CVD],
             "map": {k: base64.b64encode(pack_map(v)).decode() for k, v in MAP_LAYERS.items()},
             "days": [build_day(d, args.boegen, not args.nur_englisch) for d in days]}
+    improve(all_topics(data["days"]))
     data["lands"] = {"codes": CODES, "names": {c: [NAMES[c], NAMES_EN[c], slug(c)] for c in CODES}, "days": [d.pop("lands") for d in data["days"]]}
     args.out.parent.mkdir(exist_ok=True)
     if args.online:

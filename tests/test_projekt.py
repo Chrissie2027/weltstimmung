@@ -21,6 +21,7 @@ import englisch
 import fetch
 import laender
 import themen
+import ueberschriften
 import web
 
 DAY = date(2026, 1, 15)  # abgeschlossener Tag
@@ -167,6 +168,55 @@ class Laender(WithData):
     def test_kennungen_sind_eindeutig(self):
         self.assertEqual(len({laender.slug(c) for c in laender.NAMES}), len(laender.NAMES))
         self.assertEqual(laender.slug("KS"), "south-korea")
+
+
+class Ueberschriften(unittest.TestCase):
+    def test_titel_aus_der_seite(self):
+        h = ueberschriften.headline
+        page = '<meta property="og:title" content="Richterbund greift AfD-Minister wegen B&uuml;roleiter an | Zeitung">'
+        self.assertEqual(h(page, "Richterbund Greift Afd Minister Wegen Bueroleiter an"), "Richterbund greift AfD-Minister wegen Büroleiter an")
+        self.assertEqual(h("<title>Trump signs farm bill - Daily News</title>", "Trump Signs Farm Bill"), "Trump signs farm bill")
+        self.assertEqual(h("<title>US-China: trade truce - what now for farmers</title>", "US China Trade Truce What Now for Farmers"),
+                         "US-China: trade truce - what now for farmers")
+
+    def test_fehlerseiten_zaehlen_nicht(self):
+        for title in ("Access Denied", "Just a moment...", "This website is unavailable in your location.", "Trump News: the latest headlines"):
+            self.assertIsNone(ueberschriften.headline(f"<title>{title}</title>", "Trump Signs Farm Bill"), title)
+
+    def test_nur_oeffentliche_server(self):
+        for url in ("http://127.0.0.1/a", "http://169.254.169.254/latest", "http://10.0.0.1/", "http://[::1]/", "ftp://1.1.1.1/", "file:///etc/passwd",
+                    "http://1.1.1.1:8080/", "http://user@1.1.1.1/"):
+            self.assertFalse(ueberschriften._public(url), url)
+        self.assertTrue(ueberschriften._public("https://1.1.1.1/"))
+
+    def test_weiterleitung_ins_eigene_netz_wird_nicht_verfolgt(self):
+        r = answer(302)
+        r.headers["location"] = "http://127.0.0.1/geheim"
+        r.raw = io.BytesIO()
+        with mock.patch.object(requests, "get", return_value=r) as get:
+            self.assertEqual(ueberschriften._page("http://1.1.1.1/"), "")
+        self.assertEqual(get.call_count, 1)
+
+    def test_ausweichartikel_und_merken(self):
+        pages = {"a": AttributeError("unerwartet"), "b": '<meta property="og:title" content="Vulkan auf Island bricht aus">', "c": ""}
+
+        def page(url):
+            asked.append(url)
+            if isinstance(pages[url], Exception):
+                raise pages[url]
+            return pages[url]
+
+        def topics():
+            return [{"event": 1, "url": "a", "title": "Vulkan Island", "others": [{"event": 2, "url": "b", "title": "Island Vulkan"}]},
+                    {"event": 3, "url": "c", "title": "Katze Gerettet", "others": []}]
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(ueberschriften, "DATA_DIR", Path(d)), \
+                mock.patch.object(ueberschriften, "_page", page), redirect_stdout(io.StringIO()):
+            for expected in (["a", "c", "b"], []):  # beim zweiten Mal kommt alles aus dem Speicher
+                asked, found = [], topics()
+                ueberschriften.improve(found)
+                self.assertEqual(sorted(asked), sorted(expected))
+                self.assertEqual(found, [{"event": 2, "title": "Vulkan auf Island bricht aus"}, {"event": 3, "title": "Katze Gerettet"}])
 
 
 class Englisch(unittest.TestCase):

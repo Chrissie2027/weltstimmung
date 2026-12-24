@@ -147,13 +147,19 @@ def topics(df: pd.DataFrame, count: int = 8, min_media: int = MIN_MEDIA) -> list
         known = ev[ev.geo_type != 1]
         place = (known if len(known) else ev).groupby("place").url.nunique().sort_values(ascending=False, kind="stable").index[0]
         here = set(ev[ev.place == place].url)
-        rep = max((i for i in ids if link[i] in here),
-                  key=lambda i: (link[i] in english, sum(freq[w] for w in tok[i]) / (len(tok[i]) + 3), -i))
-        cand = df.iloc[by_url[link[rep]]]
-        at = np.flatnonzero((cand.place == place).to_numpy())
-        best = at[cand.mentions.to_numpy()[at].argmax()]
-        out.append({"event": int(by_url[link[rep]][best]),
-                    "title": _title(texts.slug[rep]), "place": {lang: place_name(place, cand.country.iloc[best], lang == "en") for lang in ("de", "en")},
+        ranking = sorted((i for i in ids if link[i] in here), reverse=True,
+                         key=lambda i: (link[i] in english, sum(freq[w] for w in tok[i]) / (len(tok[i]) + 3), -i))
+
+        def article(i: int, place: str = place) -> dict:  # das meistbeachtete Ereignis des Artikels an diesem Ort
+            at = by_url[link[i]][(df.place.iloc[by_url[link[i]]] == place).to_numpy()]
+            return {"event": int(at[df.mentions.to_numpy()[at].argmax()]), "url": link[i], "title": _title(texts.slug[i])}
+
+        first = article(ranking[0])
+        # Ausweichartikel, falls die Überschrift des ersten nicht zu bekommen ist
+        others = [article(i) for i in ranking[1:12] if _readable(link[i], link[i] in english) or not _readable(first["url"], first["url"] in english)][:3]
+        country = df.country.iloc[first["event"]]
+        out.append(first | {
+                    "others": others, "place": {lang: place_name(place, country, lang == "en") for lang in ("de", "en")},
                     "media": len(media[pair]), "tone": round(float(ev.groupby("url").tone.first().mean()), 1)})
         used |= ids
         used_words.append(core)
@@ -182,13 +188,16 @@ def _single_reports(df: pd.DataFrame, count: int, seen: list[frozenset]) -> list
         seen.append(words)
         rows = e.iloc[where[s]]
         best = rows.iloc[rows.mentions.to_numpy().argmax()]
-        out.append({"event": int(best.row), "title": _title(s), "media": int(media), "tone": round(float(rows.tone.mean()), 1),
+        out.append({"event": int(best.row), "url": best.url, "title": _title(s), "others": [], "media": int(media), "tone": round(float(rows.tone.mean()), 1),
                     "place": {lang: place_name(best.place, best.country, lang == "en") for lang in ("de", "en")}})
     return out
 
 
 def countries(df: pd.DataFrame, count: int = 6, min_events: int = 20) -> dict[str, dict]:
     """Je Land Zahl und mittlere Tonalität der Meldungen, Lage für den Globus und die wichtigsten Themen."""
+    def move(t: dict, rows: np.ndarray) -> dict:  # Zeilennummer im Land → Zeilennummer in df
+        return t | {"event": int(rows[t["event"]])}
+
     df = _slim(df)
     out = {}
     for code, rows in df.groupby("country").indices.items():
@@ -207,5 +216,6 @@ def countries(df: pd.DataFrame, count: int = 6, min_events: int = 20) -> dict[st
         dx = ((known.lon - lon + 180) % 360 - 180).abs() * np.cos(np.radians(lat))
         size = float(np.percentile(np.hypot(dx, known.lat - lat), 85))
         out[code] = {"n": len(part), "tone": round(float(part.tone.mean()), 2), "lon": round(lon, 2), "lat": round(lat, 2),
-                     "far": round(min(.8, max(.45, .4 + size / 50)), 2), "topics": [t | {"event": int(rows[t["event"]])} for t in found]}
+                     "far": round(min(.8, max(.45, .4 + size / 50)), 2),
+                     "topics": [move(t, rows) | {"others": [move(o, rows) for o in t["others"]]} for t in found]}
     return out

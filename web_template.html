@@ -62,7 +62,7 @@ body.info #zoom,body.list #zoom{right:350px}
 #topics ol{list-style:none;margin:0 0 6px;padding:0}
 #topics li button{display:grid;grid-template-columns:10px 1fr;gap:0 10px;width:100%;padding:7px 0;color:var(--ink);line-height:1.35}
 #topics li button:hover b,#topics li button:focus-visible b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
-#topics li b{font-weight:400;overflow-wrap:anywhere}#topics li i{width:9px;height:9px;border-radius:50%;margin-top:5px}
+#topics li b{font-weight:400;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#topics li i{width:9px;height:9px;border-radius:50%;margin-top:5px}
 #topics li small{grid-column:2;color:var(--dim);font-size:12.5px}
 select{font:inherit;color:var(--ink);background:#090a18;border:1px solid #4a4d69;padding:7px 8px;max-width:100%}
 #topics select{width:calc(100% - 30px);margin:0 0 12px;font-size:16px}
@@ -166,7 +166,7 @@ header,#views,#text,footer{transition:opacity .5s}
 <dl id="helpviews"></dl>
 <h3 id="h-bedienung">Bedienung</h3>
 <h4>Themen des Tages</h4>
-<p>„Themen“ oben links zeigt, worüber besonders viele Medien mit eigenen Texten berichten. Ein Klick dreht den Globus zum Ort und öffnet ein Ereignis daraus. Die Überschriften stammen aus den Adressen der Artikel. Sie stehen deshalb in der Sprache des Artikels, und manchmal passt ein Ort oder eine Zuordnung nicht genau.</p>
+<p>„Themen“ oben links zeigt, worüber besonders viele Medien mit eigenen Texten berichten. Ein Klick dreht den Globus zum Ort und öffnet ein Ereignis daraus. Die Überschriften stammen aus den Artikeln und stehen in deren Sprache. Wo keine zu bekommen war, ist sie aus der Adresse des Artikels gebildet und klingt etwas holprig. Manchmal passt ein Ort oder eine Zuordnung nicht genau.</p>
 <h4>Ein Land ansehen</h4>
 <p>Wähle in der Themenliste oben ein Land. Der Globus dreht sich dorthin, seine Ereignisse leuchten hervor, und die Liste zeigt, worüber von dort berichtet wird. „Ganze Welt“ führt zurück. Das gewählte Land steht in der Adresse der Seite, du kannst den Link also weitergeben.</p>
 <h4>Ansicht bewegen</h4>
@@ -423,13 +423,13 @@ function setLand(c,fly=true){if(c&&!landInfo(c))c=null;const had=land;land=c;top
 function showTopics(on){$('topics').hidden=!on;$('topicsbtn').setAttribute('aria-expanded',on);document.body.classList.toggle('list',on);if(on&&!$('card').hidden)closeCard()}
 function fillTopics(){const x=el('button','×'),ol=el('ol'),box=$('topics');x.id='topicsclose';x.setAttribute('aria-label','Themen schließen');x.onclick=()=>{showTopics(false);$('topicsbtn').focus()};
  const c=land&&landInfo(land),list=c?c.topics:day.topics,pickLand=el('select');pickLand.id='landpick';pickLand.setAttribute('aria-label','Land wählen');pickLand.hidden=true;landSelect(pickLand,'Ganze Welt');pickLand.onchange=()=>{setLand(pickLand.value||null);$('landpick').focus()};
- for(const t of list){const b=el('button'),dot=el('i'),li=el('li');dot.style.background=css(norm(t.tone));b.append(dot,el('b',t.title),el('small',`${c?t.place[EN?'en':'de']:t.place}, ${outlets(t.media)}, Tonalität ${num(t.tone)}`));b.onclick=()=>flyTo(t.event);li.append(b);ol.append(li)}
+ for(const t of list){const b=el('button'),dot=el('i'),li=el('li');dot.style.background=css(norm(t.tone));b.title=t.title;b.append(dot,el('b',t.title),el('small',`${c?t.place[EN?'en':'de']:t.place}, ${outlets(t.media)}, Tonalität ${num(t.tone)}`));b.onclick=()=>flyTo(t.event);li.append(b);ol.append(li)}
  const old=$('landpick');if(old&&old==document.activeElement&&old.value==(land||''))pickLand.autofocusBack=true;
  $('topicsbtn').textContent=c?landName(land):'Themen';$('topicsbtn').classList.toggle('land',!!c);
  if(c){const d=c.tone-day.mean;box.replaceChildren(x,pickLand,el('h2',landName(land)),
   el('p',`${c.n.toLocaleString('de-DE')} Meldungen über Ereignisse in diesem Land, mittlere Tonalität ${num(c.tone)}. `+(Math.abs(d)<.3?'Das klingt ähnlich wie im weltweiten Mittel':d>0?'Das klingt positiver als im weltweiten Mittel':'Das klingt negativer als im weltweiten Mittel')+` (${num(day.mean)}).`),
   c.topics.length?ol:el('p','Heute gibt es dazu keine lesbaren Überschriften. Klicke auf die Punkte, um die Meldungen zu sehen.'),el('p','Automatisch zugeordnet: Manche Meldung erwähnt das Land nur am Rand.'));if(pickLand.autofocusBack)pickLand.focus();return}
- box.replaceChildren(x,pickLand,el('h2',day.src.end<1?'Das bewegt die Welt heute':'Das bewegte die Welt'),...(day.mood?[el('p',day.mood)]:[]),day.topics.length?ol:el('p','Noch gibt es zu wenige Meldungen für eine Themenliste.'),el('p','Automatisch aus den Adressen der Artikel gebildet, deshalb in der Sprache des Artikels und ohne Satzzeichen.'))}
+ box.replaceChildren(x,pickLand,el('h2',day.src.end<1?'Das bewegt die Welt heute':'Das bewegte die Welt'),...(day.mood?[el('p',day.mood)]:[]),day.topics.length?ol:el('p','Noch gibt es zu wenige Meldungen für eine Themenliste.'),el('p','Die Überschriften stammen aus den Artikeln und stehen in deren Sprache. Wo keine zu bekommen war, ist sie aus der Adresse gebildet.'))}
 // Dreht den Globus zu Länge und Breite (Bogenmaß); far ist der Abstand, 1 = ganze Ansicht
 function turnTo(lon,lat,far){if(playing||play>0){playing=false;play=0;now=0;syncSound()}setView(0);const near=v=>v+Math.round((cam.yaw-v)/(2*PI))*2*PI;
  goal.tx=goal.ty=goal.tz=0;goal.yaw=near(lon);goal.pitch=clamp(lat,-1.4,1.4);goal.dist=base()*far;goal.fov=VIEWS[0].fov}

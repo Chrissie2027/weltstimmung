@@ -73,8 +73,8 @@ TEXTS = {
         "All five show the same events, just arranged differently. Click a name to open that view.",
     '<h3 id="h-bedienung">Bedienung</h3>': '<h3 id="h-bedienung">Controls</h3>',
     "<h4>Themen des Tages</h4>": "<h4>Topics of the day</h4>",
-    "„Themen“ oben links zeigt, worüber besonders viele Medien mit eigenen Texten berichten. Ein Klick dreht den Globus zum Ort und öffnet ein Ereignis daraus. Die Überschriften stammen aus den Adressen der Artikel. Sie stehen deshalb in der Sprache des Artikels, und manchmal passt ein Ort oder eine Zuordnung nicht genau.":
-        "“Topics” at the top left shows what the largest number of media outlets are covering with articles of their own. Clicking a topic turns the globe to the place and opens one of its events. The headlines are taken from the articles’ web addresses. They are therefore in the language of the article, and a place or match is sometimes slightly off.",
+    "„Themen“ oben links zeigt, worüber besonders viele Medien mit eigenen Texten berichten. Ein Klick dreht den Globus zum Ort und öffnet ein Ereignis daraus. Die Überschriften stammen aus den Artikeln und stehen in deren Sprache. Wo keine zu bekommen war, ist sie aus der Adresse des Artikels gebildet und klingt etwas holprig. Manchmal passt ein Ort oder eine Zuordnung nicht genau.":
+        "“Topics” at the top left shows what the largest number of media outlets are covering with articles of their own. Clicking a topic turns the globe to the place and opens one of its events. Headlines come from the articles and are in their language. Where none was available, it is built from the article’s web address and reads a little clumsily. A place or match is sometimes slightly off.",
     "Ansicht bewegen": "Moving the view",
     "<dt>Drehen</dt><dd>Mit der Maus oder einem Finger ziehen.</dd>": "<dt>Rotate</dt><dd>Drag with the mouse or one finger.</dd>",
     "<dt>Zoomen</dt><dd>Mausrad, Doppelklick, zwei Finger oder + und − am rechten Rand. Die Zahl darunter zeigt die Vergrößerung, ein Klick darauf bringt die ganze Ansicht zurück.</dd>":
@@ -171,8 +171,8 @@ TEXTS = {
     "'Themen schließen'": "'Close topics'",
     "'Das bewegt die Welt heute':'Das bewegte die Welt'": "'What moves the world today':'What moved the world'",
     "Noch gibt es zu wenige Meldungen für eine Themenliste.": "There are not enough reports for a topic list yet.",
-    "Automatisch aus den Adressen der Artikel gebildet, deshalb in der Sprache des Artikels und ohne Satzzeichen.":
-        "Built automatically from the articles’ web addresses, hence in the language of the article and without punctuation.",
+    "Die Überschriften stammen aus den Artikeln und stehen in deren Sprache. Wo keine zu bekommen war, ist sie aus der Adresse gebildet.":
+        "Headlines come from the articles and are in their language. Where none was available, it is built from the web address.",
     "`Gerade siehst du den ": "`You are looking at ",
     " mit ${day.n": " with ${day.n",
     " Ereignissen${lang?' aus Quellen in allen Sprachen':' aus englischsprachigen Quellen'}": " events${lang?' from sources in all languages':' from English-language sources'}",
