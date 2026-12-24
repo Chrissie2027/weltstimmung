@@ -36,6 +36,9 @@ Eine einzelne HTML-Datei, die ohne Internet und ohne Server im Browser läuft (W
 fließen zwischen fünf Formen um: Globus, Innenhimmel, Gezeiten, Schallplatte, Sonnensäule. Der Tag lässt sich in
 sechs Minuten abspielen, auf Wunsch mit Klang (Tonhöhe = Tonalität, verstimmt = Konflikt, rein = Kooperation).
 
+- **Einstieg:** erklärt in einem Satz, was man sieht, und dient beim Laden zugleich als Ladeanzeige.
+- **Themen des Tages** (Knopf oder Taste N): worüber besonders viele Medien mit eigenen Texten berichten. `themen.py` gruppiert die
+  Artikel nach gemeinsamen Wörtern in ihren Adressen; gleichlautende Texte zählen einmal. Ein Klick fliegt zum Ort.
 - Überlagern sich Punkte, wird ihre *mittlere Tonalität* eingefärbt.
 - Die Bögen sind die meistbeachteten Einzelereignisse je Ortspaar.
 - Die Uhrzeit ist der Zeitpunkt der Meldung in UTC, nicht der des Ereignisses.
@@ -56,6 +59,7 @@ sechs Minuten abspielen, auf Wunsch mit Klang (Tonhöhe = Tonalität, verstimmt 
 2. Auf GitHub ein öffentliches Repository anlegen, unter *Settings → Pages → Source* „GitHub Actions“ wählen.
 3. Code hochladen (Branch `main`). Weitere Läufe lassen sich unter *Actions* von Hand starten.
 
-Lokal prüfen: `.venv/bin/python web.py --online` schreibt nach `site/`. Suchmaschinen sind ausgeschlossen, bis die Zeile
+Lokal prüfen: `.venv/bin/python web.py --online` schreibt nach `site/`. Kartentexte und Weltkarte liegen dort in einer eigenen
+Datei `texte-….js`, die erst nach dem ersten Bild geladen wird. Suchmaschinen sind ausgeschlossen, bis die Zeile
 `<meta name="robots" content="noindex">` in `web_template.html` und `seiten/impressum.html` entfernt wird.
 In öffentlichen Repositories schaltet GitHub den Zeitplan nach 60 Tagen ohne Änderungen ab; unter *Actions* wieder einschalten.

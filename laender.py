@@ -1,0 +1,41 @@
+"""Deutsche Ländernamen zu den Ländercodes (FIPS 10-4), die GDELT verwendet."""
+
+_TEXT = """
+AF Afghanistan|AG Algerien|AJ Aserbaidschan|AL Albanien|AM Armenien|AR Argentinien|AS Australien|AU Österreich|BA Bahrain
+BE Belgien|BG Bangladesch|BH Belize|BK Bosnien und Herzegowina|BL Bolivien|BM Myanmar|BO Belarus|BR Brasilien|BU Bulgarien
+CA Kanada|CB Kambodscha|CE Sri Lanka|CH China|CI Chile|CM Kamerun|CO Kolumbien|CS Costa Rica|CU Kuba|CY Zypern|DA Dänemark
+EC Ecuador|EG Ägypten|EI Irland|EN Estland|ES El Salvador|ET Äthiopien|EZ Tschechien|FI Finnland|FR Frankreich
+GG Georgien|GH Ghana|GL Grönland|GM Deutschland|GR Griechenland|GT Guatemala|GV Guinea|GY Guyana|HA Haiti|HK Hongkong|HO Honduras
+HR Kroatien|HU Ungarn|IC Island|ID Indonesien|IN Indien|IS Israel|IT Italien|JA Japan|JM Jamaika|JO Jordanien|KE Kenia
+KG Kirgisistan|KN Nordkorea|KS Südkorea|KU Kuwait|KZ Kasachstan|LG Lettland|LH Litauen|LI Liberia|LU Luxemburg|LY Libyen
+MI Malawi|ML Mali|MO Marokko|MP Mauritius|MT Malta|MU Oman|MX Mexiko|MZ Mosambik|NG Niger|NI Nigeria|NO Norwegen|NP Nepal
+NU Nicaragua|NZ Neuseeland|OD Südsudan|PA Paraguay|PE Peru|PK Pakistan|PL Polen|PM Panama|PO Portugal|QA Katar|RI Serbien
+RO Rumänien|RS Russland|RW Ruanda|SA Saudi-Arabien|SF Südafrika|SG Senegal|SI Slowenien|SN Singapur|SO Somalia|SP Spanien
+SU Sudan|SW Schweden|SY Syrien|TH Thailand|TS Tunesien|TW Taiwan|TX Turkmenistan|TZ Tansania|UG Uganda|UK Großbritannien
+UV Burkina Faso|UY Uruguay|UZ Usbekistan|VE Venezuela|VM Vietnam|WA Namibia|ZA Sambia|ZI Simbabwe
+"""
+NAMES = dict(item.strip().split(" ", 1) for line in _TEXT.strip().splitlines() for item in line.split("|"))
+# Länder mit Artikel: Name allein, Name nach „aus“
+_ARTICLE = {
+    "US": ("USA", "den USA"), "UP": ("Ukraine", "der Ukraine"), "TU": ("Türkei", "der Türkei"), "IR": ("Iran", "dem Iran"),
+    "IZ": ("Irak", "dem Irak"), "LE": ("Libanon", "dem Libanon"), "YM": ("Jemen", "dem Jemen"), "SZ": ("Schweiz", "der Schweiz"),
+    "NL": ("Niederlande", "den Niederlanden"), "RP": ("Philippinen", "den Philippinen"), "AE": ("VAE", "den Emiraten"),
+    "LO": ("Slowakei", "der Slowakei"), "WE": ("Westjordanland", "dem Westjordanland"), "GZ": ("Gazastreifen", "dem Gazastreifen"),
+    "KV": ("Kosovo", "dem Kosovo"), "MK": ("Nordmazedonien", "Nordmazedonien"), "MD": ("Moldau", "der Republik Moldau"),
+    "CG": ("DR Kongo", "der DR Kongo"), "CF": ("Republik Kongo", "der Republik Kongo"), "GA": ("Gambia", "Gambia"),
+}
+NAMES |= {k: v[0] for k, v in _ARTICLE.items()}
+
+
+def aus(code: str) -> str:
+    """Name im Dativ: „der Ukraine“, „Pakistan“."""
+    return _ARTICLE[code][1] if code in _ARTICLE else NAMES[code]
+
+
+def place_name(place: str, country: str) -> str:
+    """„Kabul, Kabol, Afghanistan“ → „Kabul, Afghanistan“ mit deutschem Ländernamen."""
+    parts = [p.strip() for p in str(place).split(",")]
+    land = NAMES.get(country, parts[-1])
+    if parts[0].lower() in ("gaza", "gaza strip"):
+        return "Gazastreifen"
+    return land if len(parts) == 1 else f"{parts[0]}, {land}"

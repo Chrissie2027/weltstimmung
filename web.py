@@ -7,6 +7,7 @@ Beispiel:  python web.py                                (heute, bis jetzt)
 import argparse
 import base64
 import gzip
+import hashlib
 import json
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -18,6 +19,7 @@ import requests
 from cameo import label
 from fetch import DATA_DIR, load_day
 from palette import ABSOLUTE, STOPS, relative_scale
+from themen import mood, topics
 
 HERE = Path(__file__).parent
 LEGAL = HERE / "seiten" / "impressum.html"
@@ -113,6 +115,7 @@ def _variant(df: pd.DataFrame, arcs: int) -> dict:
         "count": step.size().reindex(range(96), fill_value=0).tolist(),
         "tone": step.tone.mean().reindex(range(96)).fillna(0).round(3).tolist(),
         "arcs": _b64(pack_arcs(df, arcs)),
+        "topics": topics(df), "mood": mood(df),
     }
 
 
@@ -169,8 +172,16 @@ def main() -> None:
     data = {"online": args.online, "absolute": ABSOLUTE, "stops": STOPS,
             "map": {k: base64.b64encode(pack_map(v)).decode() for k, v in MAP_LAYERS.items()},
             "days": [build_day(d, args.boegen, not args.nur_englisch) for d in days]}
-    html = (HERE / "web_template.html").read_text(encoding="utf-8").replace("/*DATA*/null", json.dumps(data))
     args.out.parent.mkdir(exist_ok=True)
+    if args.online:
+        # Kartentexte und Weltkarte braucht erst, wer klickt: eigene Datei, die nach dem ersten Bild geladen wird.
+        # Der Name hängt am Inhalt, damit Seite und Texte nie aus verschiedenen Läufen stammen.
+        extra = json.dumps({"map": data.pop("map"), "details": [d.pop("details") for d in data["days"]]})
+        data["extra"] = f"texte-{hashlib.sha256(extra.encode()).hexdigest()[:12]}.js"
+        for old in args.out.parent.glob("texte-*.js"):
+            old.unlink()
+        (args.out.parent / data["extra"]).write_text(f"EXTRA({extra})", encoding="utf-8")
+    html = (HERE / "web_template.html").read_text(encoding="utf-8").replace("/*DATA*/null", json.dumps(data).replace("<", "\\u003c"))
     args.out.write_text(html, encoding="utf-8")
     if args.online:
         (args.out.parent / LEGAL.name).write_text(legal, encoding="utf-8")
