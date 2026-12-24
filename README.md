@@ -54,6 +54,8 @@ sechs Minuten abspielen, auf Wunsch mit Klang (Tonhöhe = Tonalität, verstimmt 
 ## Online stellen (GitHub Pages)
 
 `.github/workflows/seite.yml` erzeugt die Seite stündlich neu und veröffentlicht sie. Schlägt ein Lauf fehl, bleibt die letzte Fassung online.
+Vorher laufen die Tests, und `pruefen.py` kontrolliert die fertige Seite samt Start im Browser. Hakt die Veröffentlichung
+bei GitHub, folgt nach einer Minute ein zweiter Versuch.
 
 1. In `seiten/impressum.html` alle Stellen mit `[AUSFÜLLEN: …]` ersetzen. Vorher bricht `web.py --online` ab.
 2. Auf GitHub ein öffentliches Repository anlegen, unter *Settings → Pages → Source* „GitHub Actions“ wählen.
@@ -62,6 +64,8 @@ sechs Minuten abspielen, auf Wunsch mit Klang (Tonhöhe = Tonalität, verstimmt 
 Lokal prüfen: `.venv/bin/python web.py --online` schreibt nach `site/`. Kartentexte und Weltkarte liegen dort in einer eigenen
 Datei `texte-….js`, die erst nach dem ersten Bild geladen wird. Suchmaschinen sind ausgeschlossen, bis die Zeile
 `<meta name="robots" content="noindex">` in `web_template.html` und `seiten/impressum.html` entfernt wird.
+
+**Tests:** `.venv/bin/python -m unittest discover tests` (ohne Internet) und nach `web.py --online` noch `.venv/bin/python pruefen.py`.
 
 **Vorschau beim Teilen:** Titel, Beschreibung und Adresse stehen in `web.py` (`HEAD`, `SITE_URL`), Bild und Symbol in `seiten/`
 (`vorschau.jpg`, `symbol.svg`, `symbol.png`). Das Bild ist fest und wird nicht stündlich erneuert, weil Messenger es lange

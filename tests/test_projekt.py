@@ -1,0 +1,167 @@
+"""Automatische Tests ohne Internet: python -m unittest discover tests"""
+
+import io
+import os
+import sys
+import tempfile
+import unittest
+import zipfile
+from contextlib import redirect_stdout
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+import requests
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+import fetch
+import themen
+import web
+
+DAY = date(2026, 1, 15)  # abgeschlossener Tag
+
+
+def line(id_: int, stamp: str, url: str, **other) -> str:
+    """Eine Zeile im Format von GDELT (61 Spalten)."""
+    values = {"id": id_, "actor1": "BERLIN", "actor2": "PARIS", "is_root": 1, "event_code": "040", "quad_class": 1,
+              "goldstein": 1.0, "mentions": 5, "sources": 1, "tone": -1.5, "a1_geo_type": 4, "a1_lat": 52.5, "a1_lon": 13.4,
+              "a2_geo_type": 4, "a2_lat": 48.9, "a2_lon": 2.3, "geo_type": 4, "place": "Berlin, Berlin, Germany",
+              "country": "GM", "lat": 52.5, "lon": 13.4, "added": stamp, "url": url} | other
+    cells = [""] * 61
+    for i, name in fetch.COLUMNS.items():
+        cells[i] = str(values[name])
+    return "\t".join(cells)
+
+
+def answer(status: int = 200, lines: list[str] | None = None, raw: bytes | None = None) -> requests.Response:
+    r = requests.Response()
+    r.status_code = status
+    if lines is not None:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("a.CSV", "\n".join(lines))
+        raw = buf.getvalue()
+    r._content = raw or b""
+    return r
+
+
+class WithData(unittest.TestCase):
+    """Leerer Zwischenspeicher und ein nachgestelltes GDELT: self.files ordnet Zeitstempeln Antworten zu."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.files: dict[str, requests.Response] = {}
+        self.asked: list[str] = []
+        for target, name, value in ((fetch, "DATA_DIR", self.dir), (fetch.requests, "get", self.get)):
+            p = mock.patch.object(target, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def get(self, url, timeout):
+        name = url.rsplit("/", 1)[1]
+        key = name[:14] + ("t" if "translation" in name else "")
+        self.asked.append(key)
+        return self.files.get(key) or answer(404)
+
+    def load(self, day=DAY, translated=False):
+        with redirect_stdout(io.StringIO()):
+            return fetch.load_day(day, translated)
+
+
+class Laden(WithData):
+    def test_spalten_und_uhrzeit(self):
+        self.files["20260115134500"] = answer(lines=[line(1, "20260115134500", "https://a.de/x")])
+        df = self.load()
+        self.assertEqual(len(df), 1)
+        self.assertEqual(df.minute[0], 13 * 60 + 45)
+        self.assertEqual((df.place[0], df.event_code[0], df.tone[0]), ("Berlin, Berlin, Germany", "040", -1.5))
+
+    def test_doppelte_und_unbrauchbare_zeilen_fallen_weg(self):
+        s = "20260115000000"
+        self.files[s] = answer(lines=[line(1, s, "u"), line(1, s, "u"), line(2, s, "u", lat=""), line(3, s, "u", lon=999)])
+        self.assertEqual(self.load().id.tolist(), [1])
+
+    def test_kaputte_datei_wird_spaeter_nachgeholt(self):
+        good, bad = "20260115000000", "20260115001500"
+        self.files = {good: answer(lines=[line(1, good, "u")]), bad: answer(raw=b"kein zip")}
+        self.assertEqual(self.load().id.tolist(), [1])
+        self.files[bad] = answer(lines=[line(2, bad, "u")])
+        self.assertEqual(self.load().id.tolist(), [1, 2])
+
+    def test_fertiger_tag_kommt_aus_dem_zwischenspeicher(self):
+        self.files["20260115000000"] = answer(lines=[line(1, "20260115000000", "u")])
+        self.load()
+        self.asked.clear()
+        self.assertEqual(len(self.load()), 1)
+        self.assertEqual(self.asked, [])
+
+    def test_laufender_tag_laedt_nur_fehlendes(self):
+        day = datetime.now(timezone.utc).date()
+        first = f"{day:%Y%m%d}000000"
+        self.files[first] = answer(lines=[line(1, first, "u")])
+        self.load(day)
+        self.asked.clear()
+        self.load(day)
+        self.assertNotIn(first, self.asked)
+
+    def test_uebersetzte_meldungen(self):
+        s = "20260115000000"
+        self.files = {s: answer(lines=[line(1, s, "u")]), s + "t": answer(lines=[line(2, s, "v")])}
+        self.assertEqual(self.load(translated=True).translated.tolist(), [False, True])
+
+    def test_ohne_daten_verstaendlicher_fehler(self):
+        with self.assertRaisesRegex(RuntimeError, "Keine GDELT-Daten"):
+            self.load()
+
+    def test_ausfall_ist_kein_leerer_tag(self):
+        with mock.patch.object(fetch.requests, "get", side_effect=requests.ConnectionError), self.assertRaises(ConnectionError):
+            self.load()
+
+
+class Themen(WithData):
+    def table(self, media: int):
+        s = "20260115000000"
+        ends = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel"]
+        lines = [line(i, s, f"https://zeitung{i}.de/politik/vulkan-island-ausbruch-{e}") for i, e in enumerate(ends[:media])]
+        lines += [line(50 + i, s, f"https://kopie{i}.de/gleicher-text-ueber-seltene-orchideen") for i in range(20)]
+        self.files[s] = answer(lines=lines)
+        return self.load().assign(translated=False)
+
+    def test_thema_aus_genug_medien(self):
+        df = self.table(8)
+        found = themen.topics(df)
+        self.assertEqual(len(found), 1)  # der 20-mal kopierte Text zählt nur einmal
+        self.assertEqual(found[0]["media"], 8)
+        self.assertIn("vulkan", df.url[found[0]["event"]])
+
+    def test_zu_wenige_medien(self):
+        self.assertEqual(themen.topics(self.table(themen.MIN_MEDIA - 1)), [])
+
+
+class Seite(WithData):
+    def test_punkte_und_kennzahlen(self):
+        s, late = "20260115000000", "20260115234500"
+        self.files = {s: answer(lines=[line(1, s, "u", mentions=250)]), late: answer(lines=[line(2, late, "u", lat=90, lon=180)]),
+                      s + "t": answer(lines=[line(3, s, "v")])}
+        with redirect_stdout(io.StringIO()):
+            d = web.build_day(DAY, 1500, True)
+        ev = np.frombuffer(web.base64.b64decode(d["events"]), web.EVENT)
+        self.assertEqual([v["n"] for v in d["variants"]], [2, 3])
+        self.assertEqual(len(ev), 3)
+        self.assertEqual(ev["echo"][0], 255)
+        self.assertAlmostEqual(ev["lat"][0] / 32767 * 90, 52.5, delta=1)
+        self.assertGreaterEqual(ev["t"][1] / 65535, 95 / 96)
+        self.assertEqual(d["end"], 1)
+        self.assertEqual(sum(d["variants"][1]["count"]), 3)
+
+    def test_kurz_nach_mitternacht_kommt_der_vortag(self):
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(web.today(False), datetime.now(timezone.utc).date() - timedelta(days=1))
+
+
+if __name__ == "__main__":
+    os.chdir(Path(__file__).parent.parent)
+    unittest.main()
