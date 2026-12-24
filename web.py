@@ -18,10 +18,11 @@ import requests
 from cameo import label
 from fetch import DATA_DIR, load_day
 from palette import ABSOLUTE, STOPS, relative_scale
-from render import JITTER_DEG
 
 HERE = Path(__file__).parent
 LEGAL = HERE / "seiten" / "impressum.html"
+# Streuung in Grad je GDELT-Geotyp: 1=Land, 2/5=Bundesstaat, 3/4=Stadt
+JITTER_DEG = {1: 2.2, 2: 0.9, 5: 0.9, 3: 0.12, 4: 0.12}
 EVENT = np.dtype([("lon", "<i2"), ("lat", "<i2"), ("t", "<u2"), ("tone", "<i2"),
                   ("gold", "i1"), ("echo", "u1"), ("pad", "<u2")])
 
