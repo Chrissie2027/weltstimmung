@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Weltstimmung in 3D</title>
+<title>Weltstimmung – The Murmuring Globe</title>
 <meta name="description" content="Die Nachrichten des Tages als Lichtpunkte auf einem drehbaren Globus. Die Farbe zeigt, ob negativ oder positiv berichtet wird. Stündlich aktualisiert.">
 <!--ONLINE-->
 <style>
@@ -19,6 +19,8 @@ button[aria-pressed=true]{color:#fff}
 :focus-visible{outline:1px solid #ffd680;outline-offset:4px}
 header{position:fixed;left:36px;top:30px;pointer-events:none}
 h1{font:300 24px/1.2 var(--serif);letter-spacing:.24em;margin:0;text-transform:uppercase}
+.tagline{font:italic 300 16px/1.3 var(--serif);letter-spacing:.04em;color:#ffd680;margin:3px 0 0}
+#start .tagline{font-size:clamp(18px,4vw,24px);line-height:1.3;margin-top:-12px}
 #days{display:flex;gap:20px;pointer-events:auto;margin-top:6px}
 #tools{display:flex;flex-wrap:wrap;gap:0 20px;pointer-events:auto;margin-top:4px}
 #days button{font:italic 300 16px var(--serif)}
@@ -90,7 +92,7 @@ body.zen.hint #hint{visibility:visible;opacity:1}
 body.zen.hint #gl{cursor:default}
 header,#views,#text,footer{transition:opacity .5s}
 #err{position:fixed;inset:0;display:none;place-items:center;padding:40px;text-align:center}
-@media(max-width:900px){#card,#topics{left:18px;right:18px;width:auto;top:auto;bottom:250px;max-height:45vh}body.info #zoom,body.list #zoom{right:18px;top:32%}#zoom{right:18px}header{left:18px;right:18px;top:16px}#days{gap:14px;overflow-x:auto;scrollbar-width:none}#days button{flex:none;white-space:nowrap;font-size:14px}#views{left:18px;top:128px;transform:none;flex-direction:row;flex-wrap:wrap;gap:0 16px;right:18px}#views button{font-size:15px}#text{display:none}footer{left:18px;right:18px;bottom:14px;grid-template-columns:1fr;gap:8px}}
+@media(max-width:900px){#card,#topics{left:18px;right:18px;width:auto;top:auto;bottom:250px;max-height:45vh}body.info #zoom,body.list #zoom{right:18px;top:32%}#zoom{right:18px}header{left:18px;right:18px;top:16px}#days{gap:14px;overflow-x:auto;scrollbar-width:none}#days button{flex:none;white-space:nowrap;font-size:14px}#views{left:18px;top:150px;transform:none;flex-direction:row;flex-wrap:wrap;gap:0 16px;right:18px}#views button{font-size:15px}#text{display:none}footer{left:18px;right:18px;bottom:14px;grid-template-columns:1fr;gap:8px}}
 #legal{position:fixed;left:36px;bottom:5px;font-size:12px;line-height:18px;color:var(--dim)}
 #legal[hidden],body.zen #legal{display:none}
 @media(max-width:900px){#legal{left:18px}body.online footer{bottom:28px}}
@@ -117,7 +119,7 @@ header,#views,#text,footer{transition:opacity .5s}
 </head>
 <body class="intro">
 <section id="start" aria-label="Einstieg">
-<h1>Weltstimmung</h1>
+<h1>Weltstimmung</h1><p class="tagline" lang="en">The Murmuring Globe</p>
 <p>Jeder Lichtpunkt ist ein Ereignis aus den Nachrichten eines Tages. Die Farbe zeigt, ob negativ oder positiv darüber berichtet wird.</p>
 <p class="d" id="startmood"></p>
 <div class="go"><span id="wait" role="status">Die Nachrichten des Tages werden geladen …</span><button id="gotour" hidden>Tag erleben</button><button id="golook" hidden>Selbst erkunden</button></div>
@@ -127,7 +129,7 @@ header,#views,#text,footer{transition:opacity .5s}
 </section>
 <canvas id="gl" aria-label="Dreidimensionale Darstellung der Nachrichtenereignisse"></canvas>
 <div id="labels"></div>
-<header><h1>Weltstimmung</h1><div id="days"><span role="status"><button id="fresh" hidden>Neue Meldungen, jetzt laden</button></span></div><div id="tools"><button id="lang" title="Taste S" hidden></button><button id="topicsbtn" title="Taste N" aria-expanded="false">Themen</button><button id="helpbtn" title="Taste H" aria-haspopup="dialog">Anleitung</button><a class="other" lang="en" hreflang="en" href="en/">English</a></div></header>
+<header><h1>Weltstimmung</h1><p class="tagline" lang="en">The Murmuring Globe</p><div id="days"><span role="status"><button id="fresh" hidden>Neue Meldungen, jetzt laden</button></span></div><div id="tools"><button id="lang" title="Taste S" hidden></button><button id="topicsbtn" title="Taste N" aria-expanded="false">Themen</button><button id="helpbtn" title="Taste H" aria-haspopup="dialog">Anleitung</button><a class="other" lang="en" hreflang="en" href="en/">English</a></div></header>
 <nav id="views" aria-label="Darstellungen"></nav>
 <p id="text" aria-live="polite"></p>
 <div id="mark"></div>
