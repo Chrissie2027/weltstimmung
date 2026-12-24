@@ -42,6 +42,8 @@ sechs Minuten abspielen, auf Wunsch mit Klang (Tonhöhe = Tonalität, verstimmt 
 - Überlagern sich Punkte, wird ihre *mittlere Tonalität* eingefärbt.
 - Die Bögen sind die meistbeachteten Einzelereignisse je Ortspaar.
 - Die Uhrzeit ist der Zeitpunkt der Meldung in UTC, nicht der des Ereignisses.
+- **Neue Daten** (nur online): Eine geöffnete Seite fragt alle zehn Minuten `stand.json` ab und zeigt neben dem Datum „Neue Meldungen, jetzt laden“.
+  Darstellung, Quellen, Farben und Weltkarte bleiben beim Laden erhalten.
 - **Meditation** (Knopf oder Taste M): langsamer Flug durch alle fünf Formen ohne Bedienelemente, eine Runde dauert knapp
   sieben Minuten. Die Musik entsteht live im Browser, ohne Aufnahmen oder fremde Kompositionen. T schaltet sie ab, Esc beendet.
 - **Anleitung** (Knopf oben links oder Taste H): erklärt Bild, Darstellungen, Bedienung und Daten direkt auf der Seite. Der Text steht in `web_template.html`.

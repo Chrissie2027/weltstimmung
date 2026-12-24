@@ -22,6 +22,8 @@ h1{font:300 24px/1.2 var(--serif);letter-spacing:.24em;margin:0;text-transform:u
 #days{display:flex;gap:20px;pointer-events:auto;margin-top:6px}
 #tools{display:flex;flex-wrap:wrap;gap:0 20px;pointer-events:auto;margin-top:4px}
 #days button{font:italic 300 16px var(--serif)}
+#days #fresh{font:14px/1.5 var(--sans);color:#ffd680}
+#days #fresh:hover{color:#fff}
 #days button[aria-pressed=true],#views button[aria-pressed=true]{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px;text-decoration-color:#ffd680}
 #views{position:fixed;left:36px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px}
 #views button{font:300 18px var(--serif)}
@@ -115,7 +117,7 @@ header,#views,#text,footer{transition:opacity .5s}
 </section>
 <canvas id="gl" aria-label="Dreidimensionale Darstellung der Nachrichtenereignisse"></canvas>
 <div id="labels"></div>
-<header><h1>Weltstimmung</h1><div id="days"></div><div id="tools"><button id="lang" title="Taste S" hidden></button><button id="topicsbtn" title="Taste N" aria-expanded="false">Themen</button><button id="helpbtn" title="Taste H" aria-haspopup="dialog">Anleitung</button></div></header>
+<header><h1>Weltstimmung</h1><div id="days"><span role="status"><button id="fresh" hidden>Neue Meldungen, jetzt laden</button></span></div><div id="tools"><button id="lang" title="Taste S" hidden></button><button id="topicsbtn" title="Taste N" aria-expanded="false">Themen</button><button id="helpbtn" title="Taste H" aria-haspopup="dialog">Anleitung</button></div></header>
 <nav id="views" aria-label="Darstellungen"></nav>
 <p id="text" aria-live="polite"></p>
 <div id="mark"></div>
@@ -353,7 +355,7 @@ const norm=v=>{const[a,b,c]=scale();return Math.max(-1,Math.min(1,v<b?(v-b)/(b-a
 function setView(i){if(i==to)return;if(mix<1&&mix<.5){}else from=to;to=i;mix=0;const v=VIEWS[i];const tau=Math.PI*2;
  goal.yaw=v.yaw+Math.round((cam.yaw-v.yaw)/tau)*tau;goal.pitch=v.pitch;goal.dist=v.dist*fit(v);goal.fov=v.fov;lastBase=base();goal.tx=goal.ty=goal.tz=0;goal.exp=v.exp;goal.arc=v.arc??1;sway=0;ui()}
 const fit=v=>v.dist<.5?1:Math.max(1,1.25/(innerWidth/innerHeight));
-function ui(){[...$('views').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==to));[...$('days').children].forEach((b,i)=>b.setAttribute('aria-pressed',DATA.days[i]==day.src));
+function ui(){[...$('views').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==to));DATA.days.forEach((d,i)=>$('days').children[i].setAttribute('aria-pressed',d==day.src));
  $('text').textContent=VIEWS[to].text+' Ein Klick auf einen Punkt zeigt die Meldung.';$('play').textContent=playing?'Anhalten':play>.01&&now>0?'Weiterspielen':'Tag abspielen';
  const s=scale();$('vals').innerHTML=s.map(v=>`<span>${num(v)}</span>`).join('');$('scale').textContent=relative?'Farben: relativ zum Tag':'Farben: feste Skala';
  $('lang').textContent=lang?'Quellen: alle Sprachen':'Quellen: nur englische';$('map').textContent=mapOn?'Weltkarte an':'Weltkarte aus';$('map').setAttribute('aria-pressed',mapOn);$('map').hidden=!hasMap(to);
@@ -383,7 +385,7 @@ function setPlay(p){if(p&&now>=day.src.end)now=0;playing=p;lastStep=-1;syncSound
 
 // ---- Bedienung
 VIEWS.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v.name;b.title='Taste '+(i+1);b.onclick=()=>setView(i);$('views').append(b)});
-DATA.days.forEach(d=>{const b=document.createElement('button'),[y,m,t]=d.date.split('-');b.textContent=`${+t}. ${MONTHS[m-1]} ${y}`;b.onclick=()=>{if(d!=day.src)closeCard();day=d.variants[lang];lastStep=-1;ui()};$('days').append(b)});
+DATA.days.forEach(d=>{const b=document.createElement('button'),[y,m,t]=d.date.split('-');b.textContent=`${+t}. ${MONTHS[m-1]} ${y}`;b.onclick=()=>{if(d!=day.src)closeCard();day=d.variants[lang];lastStep=-1;ui()};$('days').lastElementChild.before(b)});
 $('ramp').style.background=`linear-gradient(90deg,${DATA.stops.map(s=>`${css(s[0])} ${(s[0]+1)*50}%`)})`;
 if(DATA.online){$('legal').hidden=false;document.body.classList.add('online')}
 // ---- Themen des Tages
@@ -399,12 +401,21 @@ $('topicsbtn').onclick=()=>showTopics($('topics').hidden);
 // ---- Einstieg
 const wide=matchMedia('(min-width:1100px) and (min-height:640px)').matches;
 function endIntro(tour){if(!document.body.classList.contains('intro'))return;document.body.classList.remove('intro');document.activeElement?.blur();if(tour)setPlay(true);else if(wide)showTopics(true)}
-function ready(){$('startmood').textContent=day.mood;$('wait').hidden=true;$('gotour').hidden=$('golook').hidden=false;$('gotour').focus({preventScroll:true});setTimeout(()=>loadExtra().catch(()=>{}),300)}
+function ready(){$('startmood').textContent=day.mood;$('wait').hidden=true;$('gotour').hidden=$('golook').hidden=false;$('gotour').focus({preventScroll:true});setTimeout(()=>loadExtra().catch(()=>{}),300);resume()}
 $('gotour').onclick=()=>endIntro(true);$('golook').onclick=()=>endIntro(false);$('start').onclick=e=>{if(e.target==$('start')&&$('wait').hidden)endIntro(false)};
+// ---- Neue Daten: fragt online alle zehn Minuten nach dem Stand und bietet das Neuladen nur an
+let asked=Date.now();
+async function lookForNews(){if(document.hidden||!$('fresh').hidden||Date.now()-asked<59e4)return;asked=Date.now();
+ try{const r=await fetch('stand.json?t='+asked,{cache:'no-store'});if(!r.ok)return;const s=await r.json(),d=DATA.days[0];if(s.date>d.date||s.date==d.date&&s.end>d.end+1e-6)$('fresh').hidden=false}catch{}}
+if(DATA.online){setInterval(lookForNews,6e4);document.addEventListener('visibilitychange',lookForNews)}
+// Die Einstellungen reisen in der Adresse mit und verschwinden dort gleich wieder; gespeichert wird nichts
+$('fresh').onclick=()=>location.replace(`${location.pathname}?stand=${Date.now()}&wahl=${[to,lang,+mapOn,+relative,+!$('topics').hidden].join('-')}`);
+function resume(){const w=/^(\d)-([01])-([01])-([01])-([01])$/.exec(new URLSearchParams(location.search).get('wahl')||'');if(!w)return;history.replaceState(null,'',location.pathname);
+ const[v,l,m,s,t]=w.slice(1).map(Number);endIntro(false);if(VIEWS[v])setView(v);if(l!=lang&&!$('lang').hidden)$('lang').click();if(m)$('map').click();if(s!=+relative)$('scale').click();showTopics(!!t)}
 // ---- Anleitung
 const help=$('help');
 function toggleHelp(){if(help.open){help.close();return}
- const[y,m,t]=day.src.date.split('-');$('helpday').textContent=`Gerade siehst du den ${+t}. ${MONTHS[m-1]} ${y} mit ${day.n.toLocaleString('de-DE')} Ereignissen${lang?' aus Quellen in allen Sprachen':' aus englischsprachigen Quellen'}.`+(day.src.end<1?' Der Tag läuft noch, die Seite zeigt den Stand bei ihrer Erstellung.':'');
+ const[y,m,t]=day.src.date.split('-');$('helpday').textContent=`Gerade siehst du den ${+t}. ${MONTHS[m-1]} ${y} mit ${day.n.toLocaleString('de-DE')} Ereignissen${lang?' aus Quellen in allen Sprachen':' aus englischsprachigen Quellen'}.`+(day.src.end<1?' Der Tag läuft noch, die Seite zeigt den Stand bei ihrer Erstellung.'+(DATA.online?' Gibt es neuere Meldungen, erscheint oben links neben dem Datum ein Hinweis zum Laden.':''):'');
  help.showModal();help.querySelector('.body').scrollTop=0;help.querySelector('.body').focus({preventScroll:true})}
 if(DATA.days.length<2)help.querySelectorAll('.multi').forEach(e=>e.remove());
 help.querySelector('.ramp').style.background=$('ramp').style.background;

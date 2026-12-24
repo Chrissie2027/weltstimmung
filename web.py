@@ -204,6 +204,9 @@ def main() -> None:
     html = html.replace("<!--ONLINE-->\n", HEAD + "\n" if args.online else "").replace("/*DATA*/null", json.dumps(data).replace("<", "\\u003c"))
     args.out.write_text(html, encoding="utf-8")
     if args.online:
+        # Danach fragen geöffnete Seiten, um auf neue Daten hinzuweisen
+        stand = {k: data["days"][0][k] for k in ("date", "end")}
+        (args.out.parent / "stand.json").write_text(json.dumps(stand), encoding="utf-8")
         (args.out.parent / LEGAL.name).write_text(legal, encoding="utf-8")
         for name in ASSETS:
             shutil.copyfile(LEGAL.parent / name, args.out.parent / name)

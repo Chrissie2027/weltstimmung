@@ -27,7 +27,7 @@ def check(ok: bool, message: str) -> None:
 
 def check_files(site: Path) -> dict:
     """Dateien, Kopfzeilen und Daten; gibt die eingebetteten Daten zurück."""
-    for name in ("index.html", "impressum.html", *ASSETS):
+    for name in ("index.html", "impressum.html", "stand.json", *ASSETS):
         check((site / name).is_file() and (site / name).stat().st_size > 0, f"{name} fehlt oder ist leer")
     html = (site / "index.html").read_text(encoding="utf-8")
     check("<!--ONLINE-->" not in html and "/*DATA*/" not in html, "Platzhalter in index.html nicht ersetzt")
@@ -48,6 +48,8 @@ def check_files(site: Path) -> dict:
     details = json.loads(gzip.decompress(base64.b64decode(extra["details"][0])))
     check(n > 0 and n == day["variants"][-1]["n"], "Zahl der Ereignisse stimmt nicht")
     check(len(details["mentions"]) == n and len(details["url"]["i"]) == n, "Kartentexte passen nicht zu den Ereignissen")
+    stand = json.loads((site / "stand.json").read_text(encoding="utf-8"))
+    check(stand == {k: day[k] for k in ("date", "end")}, "stand.json passt nicht zur Seite")
     check(0 < day["end"] <= 1, "Uhrzeit des Datenstands ist ungültig")
     for v in day["variants"]:
         check(sum(v["count"]) == v["n"], "Zeitleiste passt nicht zu den Ereignissen")
