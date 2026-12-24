@@ -42,7 +42,7 @@ body.still header,body.still #views,body.still #text,body.still #topics{opacity:
 #zoom button{min-width:32px;text-align:right;font:300 24px/1.2 var(--serif)}
 #zoom #zreset{font:14px var(--sans);font-variant-numeric:tabular-nums}
 body.still #zoom{opacity:0;pointer-events:none}
-#card{position:fixed;right:36px;top:128px;width:290px;max-height:calc(100vh - 290px);overflow:auto;padding:14px 16px 12px;background:#090a18f2;border:1px solid var(--line);z-index:2}
+#card{position:fixed;right:36px;top:128px;width:290px;max-height:calc(100vh - 320px);overflow:auto;padding:14px 16px 12px;background:#090a18f2;border:1px solid var(--line);z-index:2}
 #card[hidden]{display:none}
 #card h2{font:400 18px/1.35 var(--serif);margin:0 28px 2px 0;color:#fff;overflow-wrap:anywhere}
 #card p{margin:0 0 8px;overflow-wrap:anywhere}
@@ -54,7 +54,7 @@ body.still #zoom{opacity:0;pointer-events:none}
 #close{position:absolute;right:12px;top:8px;font-size:20px}
 #mark{position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border:1.5px solid #fff;border-radius:50%;pointer-events:none;opacity:0}
 body.info #zoom,body.list #zoom{right:350px}
-#topics{position:fixed;right:36px;top:128px;width:290px;max-height:calc(100vh - 270px);overflow:auto;padding:14px 16px 8px;background:#090a18f7;border:1px solid var(--line);z-index:1;transition:opacity .5s}
+#topics{position:fixed;right:36px;top:128px;width:290px;max-height:calc(100vh - 300px);overflow:auto;padding:14px 16px 8px;background:#090a18f7;border:1px solid var(--line);z-index:1;transition:opacity .5s}
 #topics[hidden],body.info #topics{display:none}
 #topics h2{font:400 18px/1.35 var(--serif);margin:0 28px 6px 0;color:#fff}
 #topics p{margin:0 0 8px;color:var(--dim);font-size:13px}
@@ -129,7 +129,8 @@ header,#views,#text,footer{transition:opacity .5s}
   <div><div id="stat"><span id="clock"></span><span id="info"></span></div>
     <canvas id="bar" tabindex="0" role="slider" title="Höhe: Zahl der Meldungen. Farbe: Abweichung vom Tagesmittel, dreifach verstärkt." aria-label="Uhrzeit" aria-valuemin="0" aria-valuemax="95" aria-valuenow="0"></canvas></div>
   <div><div class="row" id="vals"></div><div id="ramp"></div><div class="row"><span>Angst</span><span>Ruhe</span><span>Hoffnung</span></div>
-    <div class="row"><button id="scale"></button><button id="map" aria-pressed="false" title="Taste K">Weltkarte aus</button></div></div>
+    <div class="row"><button id="scale"></button><button id="map" aria-pressed="false" title="Taste K">Weltkarte aus</button></div>
+    <div class="row"><button id="palette" title="Blau–Orange ist auch bei Farbsehschwäche gut zu unterscheiden (Taste P)"></button></div></div>
 </footer>
 <div id="hint"><button id="zmusic" title="Taste T"></button><button id="zfull" title="Taste F">Vollbild</button><button id="zend" title="Taste Esc">Beenden (Esc)</button></div>
 <a id="legal" href="impressum.html" hidden>Impressum und Datenschutz</a>
@@ -142,7 +143,7 @@ header,#views,#text,footer{transition:opacity .5s}
 <h4>Farbe: der Ton der Berichte</h4>
 <p>Die Farbe zeigt, ob die Artikel eher negative oder eher positive Wörter verwenden. „Angst“, „Ruhe“ und „Hoffnung“ sind unsere Namen für diese Skala. Gemessen wird der Wortlaut der Berichte, nicht das Gefühl der Menschen vor Ort.</p>
 <div class="ramp"></div><div class="row"><span>Angst</span><span>Ruhe</span><span>Hoffnung</span></div>
-<p style="margin-top:12px">Normalerweise gelten die Farben <em>relativ zum Tag</em>: Gold ist der mittlere Wert des Tages, die Enden sind die besonders negativen und besonders positiven Berichte. Um Tage miteinander zu vergleichen, schalte unten rechts auf die <em>feste Skala</em> um. Wo sich viele Punkte überlagern, siehst du die Farbe ihres Durchschnitts.</p>
+<p style="margin-top:12px">Normalerweise gelten die Farben <em>relativ zum Tag</em>: <span id="midcolor">Gold</span> ist der mittlere Wert des Tages, die Enden sind die besonders negativen und besonders positiven Berichte. Um Tage miteinander zu vergleichen, schalte unten rechts auf die <em>feste Skala</em> um. Wo sich viele Punkte überlagern, siehst du die Farbe ihres Durchschnitts.</p>
 <h4>Größe und Helligkeit: das Medienecho</h4>
 <p>Je öfter ein Ereignis erwähnt wurde, desto größer und heller leuchtet es.</p>
 <h4>Form: Konflikt oder Kooperation</h4>
@@ -183,6 +184,7 @@ header,#views,#text,footer{transition:opacity .5s}
 <dt class="multi">Datum</dt><dd class="multi">Oben links wechselst du zwischen den enthaltenen Tagen.</dd>
 <dt>Quellen</dt><dd>Alle Sprachen oder nur englischsprachige Quellen. Bei nur englischen wiegen die USA deutlich schwerer.</dd>
 <dt>Farben</dt><dd>Relativ zum Tag oder feste Skala.</dd>
+<dt>Palette</dt><dd>Blau–Orange lässt sich auch bei Farbsehschwäche gut unterscheiden. Die Wahl steht in der Adresse der Seite. Setzt du danach ein Lesezeichen, bleibt sie erhalten.</dd>
 <dt>Weltkarte</dt><dd>Blendet Küsten und Grenzen ein, bei Globus, Innenhimmel und Gezeiten.</dd>
 </dl>
 <h3 id="h-tasten">Tasten</h3>
@@ -194,6 +196,7 @@ header,#views,#text,footer{transition:opacity .5s}
 <dt><kbd>K</kbd></dt><dd>Weltkarte ein oder aus</dd>
 <dt><kbd>N</kbd></dt><dd>Themen des Tages ein oder aus</dd>
 <dt><kbd>S</kbd></dt><dd>Quellen umschalten</dd>
+<dt><kbd>P</kbd></dt><dd>Palette umschalten</dd>
 <dt><kbd>F</kbd></dt><dd>Vollbild</dd>
 <dt><kbd>M</kbd></dt><dd>Meditation starten oder beenden</dd>
 <dt><kbd>T</kbd></dt><dd>Musik in der Meditation ein oder aus</dd>
@@ -314,10 +317,15 @@ function program(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_S
 const PP=program(VS_POINT,FS_POINT),PA=program(VS_ARC,FS_ARC),PM=program(VS_MAP,FS_MAP),PD=program(VS_Q,FS_DOWN),PU=program(VS_Q,FS_UP),PO=program(VS_Q,FS_OUT);
 const emptyVAO=gl.createVertexArray();
 
-function paletteAt(x){x=Math.max(-1,Math.min(1,x));const s=DATA.stops;for(let i=1;i<s.length;i++)if(x<=s[i][0]){const k=(x-s[i-1][0])/(s[i][0]-s[i-1][0]);return s[i][1].map((c,j)=>s[i-1][1][j]*(1-k)+c*k)}return s.at(-1)[1]}
+let palette=+(new URLSearchParams(location.search).get('palette')=='blau-orange');
+function paletteAt(x){x=Math.max(-1,Math.min(1,x));const s=DATA.palettes[palette];for(let i=1;i<s.length;i++)if(x<=s[i][0]){const k=(x-s[i-1][0])/(s[i][0]-s[i-1][0]);return s[i][1].map((c,j)=>s[i-1][1][j]*(1-k)+c*k)}return s.at(-1)[1]}
 const css=x=>`rgb(${paletteAt(x).map(c=>Math.round(c*255))})`;
-const pal=gl.createTexture();{const d=new Uint8Array(256*4);for(let i=0;i<256;i++){const c=paletteAt(i/127.5-1);d.set([c[0]*255,c[1]*255,c[2]*255,255],i*4)}
- gl.bindTexture(gl.TEXTURE_2D,pal);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,d);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)}
+const pal=gl.createTexture();
+function paintPalette(){const d=new Uint8Array(256*4);for(let i=0;i<256;i++){const c=paletteAt(i/127.5-1);d.set([c[0]*255,c[1]*255,c[2]*255,255],i*4)}
+ gl.bindTexture(gl.TEXTURE_2D,pal);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,d);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+ for(const e of document.querySelectorAll('#ramp,.ramp'))e.style.background=`linear-gradient(90deg,${DATA.palettes[palette].map(s=>`${css(s[0])} ${(s[0]+1)*50}%`)})`;
+ $('palette').textContent=palette?'Palette: Blau–Orange':'Palette: Standard';$('midcolor').textContent=palette?'Weiß':'Gold'}
+paintPalette();
 
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 for(const s of DATA.days){
@@ -386,7 +394,6 @@ function setPlay(p){if(p&&now>=day.src.end)now=0;playing=p;lastStep=-1;syncSound
 // ---- Bedienung
 VIEWS.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v.name;b.title='Taste '+(i+1);b.onclick=()=>setView(i);$('views').append(b)});
 DATA.days.forEach(d=>{const b=document.createElement('button'),[y,m,t]=d.date.split('-');b.textContent=`${+t}. ${MONTHS[m-1]} ${y}`;b.onclick=()=>{if(d!=day.src)closeCard();day=d.variants[lang];lastStep=-1;ui()};$('days').lastElementChild.before(b)});
-$('ramp').style.background=`linear-gradient(90deg,${DATA.stops.map(s=>`${css(s[0])} ${(s[0]+1)*50}%`)})`;
 if(DATA.online){$('legal').hidden=false;document.body.classList.add('online')}
 // ---- Themen des Tages
 let topicOpen=false;
@@ -409,8 +416,8 @@ async function lookForNews(){if(document.hidden||!$('fresh').hidden||Date.now()-
  try{const r=await fetch('stand.json?t='+asked,{cache:'no-store'});if(!r.ok)return;const s=await r.json(),d=DATA.days[0];if(s.date>d.date||s.date==d.date&&s.end>d.end+1e-6)$('fresh').hidden=false}catch{}}
 if(DATA.online){setInterval(lookForNews,6e4);document.addEventListener('visibilitychange',lookForNews)}
 // Die Einstellungen reisen in der Adresse mit und verschwinden dort gleich wieder; gespeichert wird nichts
-$('fresh').onclick=()=>location.replace(`${location.pathname}?stand=${Date.now()}&wahl=${[to,lang,+mapOn,+relative,+!$('topics').hidden].join('-')}`);
-function resume(){const w=/^(\d)-([01])-([01])-([01])-([01])$/.exec(new URLSearchParams(location.search).get('wahl')||'');if(!w)return;history.replaceState(null,'',location.pathname);
+$('fresh').onclick=()=>location.replace(`${location.pathname}?stand=${Date.now()}&wahl=${[to,lang,+mapOn,+relative,+!$('topics').hidden].join('-')}&${paletteQuery()}`);
+function resume(){const w=/^(\d)-([01])-([01])-([01])-([01])$/.exec(new URLSearchParams(location.search).get('wahl')||'');if(!w)return;cleanUrl();
  const[v,l,m,s,t]=w.slice(1).map(Number);endIntro(false);if(VIEWS[v])setView(v);if(l!=lang&&!$('lang').hidden)$('lang').click();if(m)$('map').click();if(s!=+relative)$('scale').click();showTopics(!!t)}
 // ---- Anleitung
 const help=$('help');
@@ -418,7 +425,6 @@ function toggleHelp(){if(help.open){help.close();return}
  const[y,m,t]=day.src.date.split('-');$('helpday').textContent=`Gerade siehst du den ${+t}. ${MONTHS[m-1]} ${y} mit ${day.n.toLocaleString('de-DE')} Ereignissen${lang?' aus Quellen in allen Sprachen':' aus englischsprachigen Quellen'}.`+(day.src.end<1?' Der Tag läuft noch, die Seite zeigt den Stand bei ihrer Erstellung.'+(DATA.online?' Gibt es neuere Meldungen, erscheint oben links neben dem Datum ein Hinweis zum Laden.':''):'');
  help.showModal();help.querySelector('.body').scrollTop=0;help.querySelector('.body').focus({preventScroll:true})}
 if(DATA.days.length<2)help.querySelectorAll('.multi').forEach(e=>e.remove());
-help.querySelector('.ramp').style.background=$('ramp').style.background;
 VIEWS.forEach((v,i)=>{const dt=document.createElement('dt'),dd=document.createElement('dd'),b=document.createElement('button');b.textContent=v.name;b.onclick=()=>{help.close();setView(i)};dt.append(b);dd.textContent=v.text;$('helpviews').append(dt,dd)});
 help.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>$(b.dataset.to).scrollIntoView({behavior:reduced?'auto':'smooth'}));
 help.onclick=e=>{if(e.target==help)help.close()}; // Klick neben das Fenster
@@ -429,6 +435,10 @@ $('lang').hidden=DATA.days[0].variants.length<2;
 $('lang').onclick=()=>{lang=1-lang;day=day.src.variants[lang];found=found.filter(i=>i<day.n);at=Math.min(at,Math.max(0,found.length-1));lastStep=-1;ui();if(!$('card').hidden)found.length?card():closeCard()};
 $('map').onclick=()=>{mapOn=!mapOn;ui();if(mapOn)loadExtra().catch(()=>{mapOn=false;ui()})};
 $('scale').onclick=()=>{relative=!relative;ui()};
+// Die Palette steht in der Adresse: So bleibt sie beim Neuladen und im Lesezeichen erhalten, ohne etwas zu speichern
+const paletteQuery=()=>palette?'palette=blau-orange':'';
+function cleanUrl(){try{history.replaceState(null,'',location.pathname+(palette?'?'+paletteQuery():''))}catch{}}
+$('palette').onclick=()=>{palette=1-palette;paintPalette();cleanUrl();ui()};
 const seek=x=>{now=Math.max(0,Math.min(day.src.end-1e-4,x));play=1;lastStep=-1;ui()};
 {const b=$('bar');const at=e=>{const r=b.getBoundingClientRect();seek((e.clientX-r.left)/r.width)};b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);at(e)};b.onpointermove=e=>{if(e.buttons)at(e)}}
 let press=null,drag=null;const pts=new Map;
@@ -495,7 +505,7 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();if(zen)return;zoom(Math.e
 $('zin').onclick=()=>zoom(1/1.6);$('zout').onclick=()=>zoom(1.6);$('zreset').onclick=resetZoom;
 function full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
 canvas.ondblclick=e=>zen||zoom(.4,e.clientX,e.clientY);canvas.oncontextmenu=e=>e.preventDefault();
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const key=e.key.length==1?e.key.toLowerCase():e.key;if(document.body.classList.contains('intro')){if(key=='Escape'&&$('wait').hidden)endIntro(false);return}if(!zen&&(key=='h'||key=='?')){toggleHelp();return}if(help.open)return;if(key=='m'){zen?endZen():startZen();return}if(zen){if(key=='Escape')endZen();else if(key=='t')$('zmusic').click();else if(key=='f')full();else if(key=='k')mapOn=!mapOn;return}if(key>='1'&&key<=String(VIEWS.length))setView(+key-1);else if(key=='f')full();else if(key=='n')$('topicsbtn').click();else if(key=='s'&&!$('lang').hidden)$('lang').click();else if(key=='k'&&hasMap(to))$('map').click();else if(key=='+'||key=='=')zoom(1/1.6);else if(key=='-')zoom(1.6);else if(key=='0')resetZoom();else if(key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();setPlay(!playing)}
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const key=e.key.length==1?e.key.toLowerCase():e.key;if(document.body.classList.contains('intro')){if(key=='Escape'&&$('wait').hidden)endIntro(false);return}if(!zen&&(key=='h'||key=='?')){toggleHelp();return}if(help.open)return;if(key=='m'){zen?endZen():startZen();return}if(zen){if(key=='Escape')endZen();else if(key=='t')$('zmusic').click();else if(key=='f')full();else if(key=='k')mapOn=!mapOn;return}if(key>='1'&&key<=String(VIEWS.length))setView(+key-1);else if(key=='f')full();else if(key=='n')$('topicsbtn').click();else if(key=='p')$('palette').click();else if(key=='s'&&!$('lang').hidden)$('lang').click();else if(key=='k'&&hasMap(to))$('map').click();else if(key=='+'||key=='=')zoom(1/1.6);else if(key=='-')zoom(1.6);else if(key=='0')resetZoom();else if(key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();setPlay(!playing)}
  else if(key=='Escape'&&!$('card').hidden)closeCard();else if(key=='Escape'&&!$('topics').hidden&&play==0)showTopics(false);else if(key=='Escape'){playing=false;play=0;now=0;syncSound();ui()}else if(e.target==$('bar')&&/^Arrow/.test(key)){e.preventDefault();seek((Math.floor(now*96)+(/Right|Up/.test(key)?1:-1)+.01)/96)}});
 for(const t of['pointermove','pointerdown','keydown','wheel'])addEventListener(t,()=>{lastInput=performance.now();document.body.classList.remove('still')},{passive:true});
 addEventListener('resize',()=>{const b=lastBase;resize();lastBase=base();if(to!=1)goal.dist*=lastBase/b;});
@@ -567,7 +577,7 @@ function matrix(){const cp=Math.cos(cam.pitch),z=[Math.sin(cam.yaw)*cp,Math.sin(
  const tf=Math.tan(cam.fov*Math.PI/360),f=1/tf,a=W/H,n=.01,r=50,d=v=>-(v[0]*eye[0]+v[1]*eye[1]+v[2]*eye[2]),A=(r+n)/(n-r),B=2*r*n/(n-r);
  const m=new Float32Array(16);for(let i=0;i<3;i++){m[i*4]=x[i]*f/a;m[i*4+1]=y[i]*f-z[i]*.09;m[i*4+2]=z[i]*A;m[i*4+3]=-z[i]}m[12]=d(x)*f/a;m[13]=d(y)*f-d(z)*.09;m[14]=d(z)*A+B;m[15]=-d(z);return{m,eye,tf}}
 function quad(P,dst,src){gl.useProgram(P.p);gl.bindFramebuffer(gl.FRAMEBUFFER,dst?dst.f:null);gl.viewport(0,0,dst?dst.w:W,dst?dst.h:H);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform1i(P.u.uT,0);if(P.u.uPx)gl.uniform2f(P.u.uPx,1/src.w,1/src.h)}
-let last=performance.now(),lastBase=base();
+let last=performance.now(),lastBase=base();cam.dist=goal.dist=lastBase; // im Hochformat weiter weg, damit alles ins Bild passt
 function frame(ts){const dt=Math.min(.05,Math.max(0,(ts-last)/1000));last=ts;clock+=dt;resize();const v=VIEWS[to];
  if(!zen)mix=Math.min(1,mix+dt/(reduced?.01:2.6));
  const Z=zen?1:level(cam),near=level(goal)>1.3;$('zreset').textContent=(Z<9.95?Z.toFixed(1).replace('.',','):Math.round(Z))+'×';

@@ -19,7 +19,7 @@ import requests
 
 from cameo import label
 from fetch import DATA_DIR, load_day
-from palette import ABSOLUTE, STOPS, relative_scale
+from palette import ABSOLUTE, STOPS, STOPS_CVD, relative_scale
 from themen import mood, topics
 
 HERE = Path(__file__).parent
@@ -188,7 +188,7 @@ def main() -> None:
             p.error(f"In {LEGAL.relative_to(HERE)} fehlen noch Angaben (Stellen mit [AUSFÜLLEN: …]).")
         args.out = HERE / "site" / "index.html"
     days = args.date or [today(not args.nur_englisch)]
-    data = {"online": args.online, "absolute": ABSOLUTE, "stops": STOPS,
+    data = {"online": args.online, "absolute": ABSOLUTE, "palettes": [STOPS, STOPS_CVD],
             "map": {k: base64.b64encode(pack_map(v)).decode() for k, v in MAP_LAYERS.items()},
             "days": [build_day(d, args.boegen, not args.nur_englisch) for d in days]}
     args.out.parent.mkdir(exist_ok=True)

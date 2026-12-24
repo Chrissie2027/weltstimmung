@@ -12,6 +12,16 @@ STOPS = [
     (1.00, (1.00, 0.22, 0.58)),   # Rosa: Hoffnung
 ]
 
+# Zweite Palette für Farbsehschwächen: Blau → Weiß → Orange bleibt auch bei Rot-Grün-Schwäche unterscheidbar.
+# Bei gleicher Helligkeit gewählt, denn die Helligkeit zeigt schon das Medienecho.
+STOPS_CVD = [
+    (-1.00, (0.08, 0.25, 1.00)),  # Blau: Angst
+    (-0.45, (0.35, 0.62, 1.00)),  # Hellblau: Sorge
+    (0.00, (0.92, 0.93, 0.95)),   # Weiß: Ruhe
+    (0.45, (1.00, 0.88, 0.55)),   # Blassgelb: Zuversicht
+    (1.00, (1.00, 0.48, 0.00)),   # Orange: Hoffnung
+]
+
 # Feste Skala (Tonalitätswerte für −1, 0, +1): vergleichbar über alle Tage
 ABSOLUTE = (-10.0, 0.0, 7.0)
 
