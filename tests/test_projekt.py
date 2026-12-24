@@ -2,6 +2,7 @@
 
 import io
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -15,7 +16,10 @@ import numpy as np
 import requests
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
+import cameo
+import englisch
 import fetch
+import laender
 import themen
 import web
 
@@ -136,9 +140,27 @@ class Themen(WithData):
         self.assertEqual(len(found), 1)  # der 20-mal kopierte Text zählt nur einmal
         self.assertEqual(found[0]["media"], 8)
         self.assertIn("vulkan", df.url[found[0]["event"]])
+        self.assertEqual(found[0]["place"], {"de": "Berlin, Deutschland", "en": "Berlin, Germany"})
 
     def test_zu_wenige_medien(self):
         self.assertEqual(themen.topics(self.table(themen.MIN_MEDIA - 1)), [])
+
+
+class Englisch(unittest.TestCase):
+    def test_vorlage_vollstaendig_uebersetzt(self):
+        html = englisch.translate((web.HERE / "web_template.html").read_text(encoding="utf-8"))
+        html = re.sub(r"(^|\s)//.*", "", html).replace("'Texte nicht erreichbar'", "")  # nur intern, nie sichtbar
+        rest = re.findall(r".{0,30}(?:[äöüßÄÖÜ„]|\b(?:der|die|das|und|oder|nicht|Taste|Tag|Meldung(?:en)?|Medien)\b).{0,30}", html)
+        self.assertEqual(rest, [])
+
+    def test_geaenderter_text_faellt_auf(self):
+        with self.assertRaisesRegex(ValueError, "englisch.py passt nicht mehr"):
+            englisch.translate("<html>")
+
+    def test_wortlisten_haben_dieselben_codes(self):
+        self.assertEqual(cameo.LABELS.keys(), cameo.LABELS_EN.keys())
+        self.assertEqual(len(set(cameo.LABELS.values())), len(cameo.LABELS))  # sonst wäre die Übersetzung mehrdeutig
+        self.assertEqual(laender.NAMES.keys(), laender.NAMES_EN.keys())
 
 
 class Seite(WithData):

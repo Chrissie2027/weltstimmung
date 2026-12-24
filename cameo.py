@@ -1,4 +1,4 @@
-"""Deutsche Kurzbezeichnungen der CAMEO-Ereignisarten, die GDELT verwendet (Ebene 1 und 2)."""
+"""Kurzbezeichnungen (deutsch und englisch) der CAMEO-Ereignisarten, die GDELT verwendet (Ebene 1 und 2)."""
 
 _TEXT = """
 010 Erklärung|011 Kommentar abgelehnt|012 Pessimistische Äußerung|013 Optimistische Äußerung|014 Politische Option erwogen
@@ -30,10 +30,49 @@ _TEXT = """
 190 Militärische Gewalt|191 Blockade|192 Besetzung von Gebiet|193 Kampf mit leichten Waffen|194 Kampf mit Artillerie oder Panzern|195 Luftangriff|196 Bruch einer Waffenruhe
 200 Massengewalt|201 Massenvertreibung|202 Massentötung|203 Ethnische Säuberung|204 Einsatz von Massenvernichtungswaffen
 """
-LABELS = dict(item.strip().split(" ", 1) for line in _TEXT.strip().splitlines() for item in line.split("|"))
+_ENGLISH = """
+010 Statement|011 Comment declined|012 Pessimistic comment|013 Optimistic comment|014 Policy option considered
+015 Responsibility acknowledged|016 Responsibility denied|017 Symbolic act|018 Empathy expressed|019 Agreement expressed
+020 Appeal|021 Appeal for practical cooperation|022 Appeal for diplomatic cooperation|023 Appeal for aid
+024 Appeal for political reform|025 Appeal to yield|026 Appeal for talks|027 Appeal to settle a dispute|028 Appeal for mediation
+030 Intent to cooperate|031 Intent for practical cooperation|032 Intent for diplomatic cooperation|033 Aid announced
+034 Reforms announced|035 Willingness to yield|036 Willingness to hold talks|037 Willingness to settle a dispute
+038 Willingness to accept mediation|039 Willingness to mediate
+040 Consultation|041 Phone call|042 Visit|043 Visit hosted|044 Meeting at a third location|045 Mediation|046 Negotiation
+050 Diplomatic cooperation|051 Praise or endorsement|052 Verbal defence|053 Rallying support|054 Diplomatic recognition
+055 Apology|056 Forgiveness|057 Agreement signed
+060 Practical cooperation|061 Economic cooperation|062 Military cooperation|063 Judicial cooperation|064 Information exchange
+070 Aid provided|071 Economic aid|072 Military aid|073 Humanitarian aid|074 Peacekeeping|075 Asylum granted
+080 Yielding|081 Restrictions eased|082 Political restrictions eased|083 Reform demands accepted|084 Release or return
+085 Economic sanctions eased|086 International involvement allowed|087 Military de-escalation
+090 Investigation|091 Investigation of crime or corruption|092 Human rights investigation|093 Investigation of military action|094 War crimes investigation
+100 Demand|110 Disapproval|111 Criticism|112 Accusation|113 Rallying opposition|114 Official complaint|115 Lawsuit|116 Guilty verdict
+120 Rejection|121 Cooperation rejected|122 Request for aid rejected|123 Reform demand rejected|124 Refusal to yield
+125 Talks rejected|126 Mediation rejected|127 Settlement proposal rejected|128 Rules defied|129 Veto
+130 Threat|131 Non-violent threat|132 Threat of restrictions|133 Threat of protest|134 Threat to break off talks|135 Threat to break off mediation
+136 Threat to end international involvement|137 Threat of repression|138 Threat of military force|139 Ultimatum
+140 Protest|141 Demonstration|142 Hunger strike|143 Strike or boycott|144 Blockade as protest|145 Violent protest
+150 Show of force|151 Police on alert|152 Military on alert|153 Police mobilised|154 Armed forces mobilised|155 Cyber forces mobilised
+160 Relations reduced|161 Diplomatic relations reduced|162 Aid cut|163 Embargo, boycott or sanctions
+164 Negotiations broken off|165 Mediation broken off|166 Expulsion or withdrawal
+170 Coercion|171 Property seized or damaged|172 Administrative restrictions|173 Arrest or charges|174 Deportation or expulsion|175 Violent repression|176 Cyberattack
+180 Assault|181 Abduction or hostage-taking|182 Physical assault|183 Bombing|184 Human shields|185 Attempted assassination|186 Assassination
+190 Military force|191 Blockade|192 Occupation of territory|193 Fighting with small arms|194 Fighting with artillery or tanks|195 Air strike|196 Ceasefire violation
+200 Mass violence|201 Mass expulsion|202 Mass killing|203 Ethnic cleansing|204 Use of weapons of mass destruction
+"""
+
+
+def _table(text: str) -> dict[str, str]:
+    return dict(item.strip().split(" ", 1) for line in text.strip().splitlines() for item in line.split("|"))
+
+
+LABELS, LABELS_EN = _table(_TEXT), _table(_ENGLISH)
+UNKNOWN = "Unbekannte Ereignisart"
+# Deutsch → Englisch: Beide Fassungen der Seite teilen sich die Kartentexte, die englische übersetzt die Art beim Anzeigen
+KINDS_EN = {LABELS[k]: LABELS_EN[k] for k in LABELS} | {UNKNOWN: "Unknown type of event"}
 
 
 def label(code: str) -> str:
     """Bezeichnung zum Code; genauere Codes (0841) fallen auf ihre Obergruppe (084, dann 080) zurück."""
     code = str(code)
-    return LABELS.get(code[:3]) or LABELS.get(code[:2] + "0") or "Unbekannte Ereignisart"
+    return LABELS.get(code[:3]) or LABELS.get(code[:2] + "0") or UNKNOWN

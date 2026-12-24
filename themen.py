@@ -11,7 +11,7 @@ from urllib.parse import unquote, urlsplit
 
 import pandas as pd
 
-from laender import NAMES, aus, place_name
+from laender import NAMES, aus, from_, place_name
 
 MIN_MEDIA = 6  # so viele Medien mit eigenem Text muss ein Thema mindestens haben
 STOP = set("""about after again against ahead also amid among another are around back been before behind being best between
@@ -72,19 +72,27 @@ def _title(slug: str) -> str:
     return " ".join(words)
 
 
-def mood(df: pd.DataFrame) -> str:
-    """Ein Satz dazu, aus welchen Ländern heute auffallend negativ oder positiv berichtet wird."""
+def mood(df: pd.DataFrame) -> dict[str, str]:
+    """Ein Satz dazu, aus welchen Ländern heute auffallend negativ oder positiv berichtet wird, je Sprache."""
     e = df[df.country.isin(list(NAMES))]
     e = e.assign(domain=e.url.map({u: _domain(u) for u in e.url.dropna().unique()}))
     g = e.groupby("country").agg(n=("tone", "size"), tone=("tone", "mean"), media=("domain", "nunique"))
     g = g[(g.n >= max(100, .004 * len(df))) & (g.media >= 25)]
     mean = df.tone.mean()
-    low = [aus(c) for c in g[g.tone < mean - 1].sort_values("tone").index[:3]]
-    high = [aus(c) for c in g[g.tone > mean + 1].sort_values("tone", ascending=False).index[:3]]
-    join = lambda names: names[0] if len(names) == 1 else ", ".join(names[:-1]) + " und " + names[-1]  # noqa: E731
+    low = list(g[g.tone < mean - 1].sort_values("tone").index[:3])
+    high = list(g[g.tone > mean + 1].sort_values("tone", ascending=False).index[:3])
+    if not low and not high:
+        return {"de": "", "en": ""}
+
+    def names(codes: list, name, word: str) -> str:
+        n = [name(c) for c in codes]
+        return n[0] if len(n) == 1 else ", ".join(n[:-1]) + f" {word} " + n[-1]
+
     if low and high:
-        return f"Besonders negativ klingen Meldungen aus {join(low)}, besonders positiv solche aus {join(high)}."
-    return f"Besonders {'negativ' if low else 'positiv'} klingen Meldungen aus {join(low or high)}." if low or high else ""
+        return {"de": f"Besonders negativ klingen Meldungen aus {names(low, aus, 'und')}, besonders positiv solche aus {names(high, aus, 'und')}.",
+                "en": f"Reports from {names(low, from_, 'and')} sound especially negative, those from {names(high, from_, 'and')} especially positive."}
+    return {"de": f"Besonders {'negativ' if low else 'positiv'} klingen Meldungen aus {names(low or high, aus, 'und')}.",
+            "en": f"Reports from {names(low or high, from_, 'and')} sound especially {'negative' if low else 'positive'}."}
 
 
 def topics(df: pd.DataFrame, count: int = 8) -> list[dict]:
@@ -131,7 +139,7 @@ def topics(df: pd.DataFrame, count: int = 8) -> list[dict]:
         cand = cand[cand.place == place]
         best = cand.mentions.to_numpy().argmax()
         out.append({"event": int(by_url[texts.url[rep]][(df.place.iloc[by_url[texts.url[rep]]] == place).to_numpy()][best]),
-                    "title": _title(texts.slug[rep]), "place": place_name(place, cand.country.iloc[best]),
+                    "title": _title(texts.slug[rep]), "place": {lang: place_name(place, cand.country.iloc[best], lang == "en") for lang in ("de", "en")},
                     "media": len(media[pair]), "tone": round(float(ev.groupby("url").tone.first().mean()), 1)})
         used |= ids
         used_words.append(core)

@@ -24,6 +24,7 @@ h1{font:300 24px/1.2 var(--serif);letter-spacing:.24em;margin:0;text-transform:u
 #days button{font:italic 300 16px var(--serif)}
 #days #fresh{font:14px/1.5 var(--sans);color:#ffd680}
 #days #fresh:hover{color:#fff}
+.other{color:var(--dim);text-decoration:none}.other:hover{color:var(--ink)}#tools .other{padding:6px 0}
 #days button[aria-pressed=true],#views button[aria-pressed=true]{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px;text-decoration-color:#ffd680}
 #views{position:fixed;left:36px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px}
 #views button{font:300 18px var(--serif)}
@@ -88,6 +89,8 @@ header,#views,#text,footer{transition:opacity .5s}
 #legal{position:fixed;left:36px;bottom:5px;font-size:12px;line-height:18px;color:var(--dim)}
 #legal[hidden],body.zen #legal{display:none}
 @media(max-width:900px){#legal{left:18px}body.online footer{bottom:28px}}
+@media(max-width:900px){#tools .other{position:absolute;right:0;top:0;padding:4px 0}}
+@media(max-width:370px){h1{font-size:20px;letter-spacing:.14em}}
 #help{width:min(860px,calc(100vw - 32px));max-width:none;height:min(860px,calc(100dvh - 48px));max-height:none;padding:0;color:var(--ink);background:#090a18;border:1px solid var(--line);overflow:hidden}
 #help[open]{display:flex;flex-direction:column}
 #help::backdrop{background:#040510b3}
@@ -113,11 +116,12 @@ header,#views,#text,footer{transition:opacity .5s}
 <p>Jeder Lichtpunkt ist ein Ereignis aus den Nachrichten eines Tages. Die Farbe zeigt, ob negativ oder positiv darüber berichtet wird.</p>
 <p class="d" id="startmood"></p>
 <div class="go"><span id="wait" role="status">Die Nachrichten des Tages werden geladen …</span><button id="gotour" hidden>Tag erleben</button><button id="golook" hidden>Selbst erkunden</button></div>
+<p><a class="other" lang="en" hreflang="en" href="en/">English</a></p>
 <noscript><p>Diese Seite braucht JavaScript.</p></noscript>
 </section>
 <canvas id="gl" aria-label="Dreidimensionale Darstellung der Nachrichtenereignisse"></canvas>
 <div id="labels"></div>
-<header><h1>Weltstimmung</h1><div id="days"><span role="status"><button id="fresh" hidden>Neue Meldungen, jetzt laden</button></span></div><div id="tools"><button id="lang" title="Taste S" hidden></button><button id="topicsbtn" title="Taste N" aria-expanded="false">Themen</button><button id="helpbtn" title="Taste H" aria-haspopup="dialog">Anleitung</button></div></header>
+<header><h1>Weltstimmung</h1><div id="days"><span role="status"><button id="fresh" hidden>Neue Meldungen, jetzt laden</button></span></div><div id="tools"><button id="lang" title="Taste S" hidden></button><button id="topicsbtn" title="Taste N" aria-expanded="false">Themen</button><button id="helpbtn" title="Taste H" aria-haspopup="dialog">Anleitung</button><a class="other" lang="en" hreflang="en" href="en/">English</a></div></header>
 <nav id="views" aria-label="Darstellungen"></nav>
 <p id="text" aria-live="polite"></p>
 <div id="mark"></div>
@@ -413,10 +417,13 @@ $('gotour').onclick=()=>endIntro(true);$('golook').onclick=()=>endIntro(false);$
 // ---- Neue Daten: fragt online alle zehn Minuten nach dem Stand und bietet das Neuladen nur an
 let asked=Date.now();
 async function lookForNews(){if(document.hidden||!$('fresh').hidden||Date.now()-asked<59e4)return;asked=Date.now();
- try{const r=await fetch('stand.json?t='+asked,{cache:'no-store'});if(!r.ok)return;const s=await r.json(),d=DATA.days[0];if(s.date>d.date||s.date==d.date&&s.end>d.end+1e-6)$('fresh').hidden=false}catch{}}
+ try{const r=await fetch(DATA.stand+'?t='+asked,{cache:'no-store'});if(!r.ok)return;const s=await r.json(),d=DATA.days[0];if(s.date>d.date||s.date==d.date&&s.end>d.end+1e-6)$('fresh').hidden=false}catch{}}
 if(DATA.online){setInterval(lookForNews,6e4);document.addEventListener('visibilitychange',lookForNews)}
 // Die Einstellungen reisen in der Adresse mit und verschwinden dort gleich wieder; gespeichert wird nichts
-$('fresh').onclick=()=>location.replace(`${location.pathname}?stand=${Date.now()}&wahl=${[to,lang,+mapOn,+relative,+!$('topics').hidden].join('-')}&${paletteQuery()}`);
+const choice=()=>`wahl=${[to,lang,+mapOn,+relative,+!$('topics').hidden].join('-')}&${paletteQuery()}`;
+$('fresh').onclick=()=>location.replace(`${location.pathname}?stand=${Date.now()}&${choice()}`);
+// Andere Sprache: dieselbe Ansicht, im Einstieg nur die Palette mitnehmen
+document.querySelectorAll('.other').forEach(a=>{a.href=DATA.other;a.onclick=()=>{const q=document.body.classList.contains('intro')?paletteQuery():choice();a.href=DATA.other+(q?'?'+q:'')}});
 function resume(){const w=/^(\d)-([01])-([01])-([01])-([01])$/.exec(new URLSearchParams(location.search).get('wahl')||'');if(!w)return;cleanUrl();
  const[v,l,m,s,t]=w.slice(1).map(Number);endIntro(false);if(VIEWS[v])setView(v);if(l!=lang&&!$('lang').hidden)$('lang').click();if(m)$('map').click();if(s!=+relative)$('scale').click();showTopics(!!t)}
 // ---- Anleitung
@@ -463,7 +470,7 @@ function pick(x,y){if(mix<.98)return;const{m,eye,tf}=matrix(),grow=Math.min(1,Ma
   const e=day.f[i*6+5],r=Math.max(7,Math.min(innerHeight*.045,(.0045+.034*e*e)*innerHeight*grow/(q[2]*tf*2)*.35));if(d<=r)c.push([d/r-e*.8,i])}
  topicOpen=false;found=c.sort((a,b)=>a[0]-b[0]).map(v=>v[1]);at=0;found.length?card():closeCard()}
 function closeCard(){found=[];$('card').hidden=true;document.body.classList.remove('info')}
-async function details(v){const d=v.src;if(!d.info)d.info=(async()=>{await loadExtra();const s=new Blob([bytes(d.details)]).stream().pipeThrough(new DecompressionStream('gzip'));const j=JSON.parse(await new Response(s).text());delete d.details;return j})().catch(e=>{d.info=null;throw e});return d.info}
+async function details(v){const d=v.src;if(!d.info)d.info=(async()=>{await loadExtra();const s=new Blob([bytes(d.details)]).stream().pipeThrough(new DecompressionStream('gzip'));const j=JSON.parse(await new Response(s).text());if(DATA.kinds)j.kind.v=j.kind.v.map(k=>DATA.kinds[k]||k);delete d.details;return j})().catch(e=>{d.info=null;throw e});return d.info}
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
 const title=s=>s.toLowerCase().replace(/(^|[\s\-(])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 async function card(){const box=$('card'),d=day,i=found[at];document.body.classList.add('info');box.hidden=false;if(!d.ready)box.replaceChildren(el('p','Angaben werden geladen …','d'));

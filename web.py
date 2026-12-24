@@ -17,7 +17,8 @@ import numpy as np
 import pandas as pd
 import requests
 
-from cameo import label
+from cameo import KINDS_EN, label
+from englisch import translate
 from fetch import DATA_DIR, load_day
 from palette import ABSOLUTE, STOPS, STOPS_CVD, relative_scale
 from themen import mood, topics
@@ -26,22 +27,41 @@ HERE = Path(__file__).parent
 LEGAL = HERE / "seiten" / "impressum.html"
 # Vorschau beim Teilen: Messenger verlangen vollständige Adressen, deshalb steht hier die der veröffentlichten Seite
 SITE_URL = "https://chrissie2027.github.io/weltstimmung/"
-ASSETS = ("vorschau.jpg", "symbol.svg", "symbol.png")
-HEAD = f"""<link rel="icon" href="symbol.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="symbol.png">
-<link rel="canonical" href="{SITE_URL}">
+ASSETS = ("vorschau.jpg", "vorschau-en.jpg", "symbol.svg", "symbol.png")
+# Je Sprache: Ordner, Kennung, Name, Titel, Beschreibung und Bild der Vorschau, Beschreibung des Bildes
+PAGES = {
+    "de": ("", "de_DE", "Weltstimmung", "Weltstimmung: die Nachrichten des Tages als Licht",
+           "Jeder Lichtpunkt ist ein Ereignis aus den Nachrichten. Die Farbe zeigt, ob negativ oder positiv berichtet wird.",
+           "vorschau.jpg", "Globus aus farbigen Lichtpunkten und Lichtbögen vor dunklem Hintergrund"),
+    "en": ("en/", "en_GB", "Weltstimmung", "Weltstimmung: the day’s news as light",
+           "Every point of light is an event from the news. Its colour shows whether the coverage is negative or positive.",
+           "vorschau-en.jpg", "Globe made of coloured points and arcs of light on a dark background"),
+}
+
+
+def head(lang: str) -> str:
+    """Kopfzeilen der Onlinefassung: Symbol, Sprachfassungen und Vorschau beim Teilen."""
+    folder, locale, site, title, text, image, alt = PAGES[lang]
+    root = "../" if folder else ""
+    return f"""<link rel="icon" href="{root}symbol.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{root}symbol.png">
+<link rel="canonical" href="{SITE_URL}{folder}">
+<link rel="alternate" hreflang="de" href="{SITE_URL}">
+<link rel="alternate" hreflang="en" href="{SITE_URL}en/">
 <meta property="og:type" content="website">
-<meta property="og:locale" content="de_DE">
-<meta property="og:site_name" content="Weltstimmung">
-<meta property="og:url" content="{SITE_URL}">
-<meta property="og:title" content="Weltstimmung: die Nachrichten des Tages als Licht">
-<meta property="og:description" content="Jeder Lichtpunkt ist ein Ereignis aus den Nachrichten. Die Farbe zeigt, ob negativ oder positiv berichtet wird.">
-<meta property="og:image" content="{SITE_URL}vorschau.jpg">
+<meta property="og:locale" content="{locale}">
+<meta property="og:site_name" content="{site}">
+<meta property="og:url" content="{SITE_URL}{folder}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{text}">
+<meta property="og:image" content="{SITE_URL}{image}">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Globus aus farbigen Lichtpunkten und Lichtbögen vor dunklem Hintergrund">
+<meta property="og:image:alt" content="{alt}">
 <meta name="twitter:card" content="summary_large_image">"""
+
+
 # Streuung in Grad je GDELT-Geotyp: 1=Land, 2/5=Bundesstaat, 3/4=Stadt
 JITTER_DEG = {1: 2.2, 2: 0.9, 5: 0.9, 3: 0.12, 4: 0.12}
 EVENT = np.dtype([("lon", "<i2"), ("lat", "<i2"), ("t", "<u2"), ("tone", "<i2"),
@@ -171,6 +191,23 @@ def build_day(day: date, arcs: int, translated: bool) -> dict:
     }
 
 
+def write_page(path: Path, template: str, data: dict, lang: str, other: str) -> None:
+    """Eine Sprachfassung schreiben; other ist der Verweis auf die andere."""
+    days = [d | {"variants": [v | {"mood": v["mood"][lang], "topics": [t | {"place": t["place"][lang]} for t in v["topics"]]}
+                              for v in d["variants"]]} for d in data["days"]]
+    data = data | {"days": days, "other": other}
+    if data["online"]:
+        root = "../" if PAGES[lang][0] else ""
+        data |= {"extra": root + data["extra"], "stand": root + "stand.json"}
+    if lang == "en":
+        data["kinds"] = KINDS_EN
+    html = template.replace("<!--ONLINE-->\n", head(lang) + "\n" if data["online"] else "")
+    html = html.replace("/*DATA*/null", json.dumps(data).replace("<", "\\u003c"))
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(html, encoding="utf-8")
+    print(f"  → {path} ({path.stat().st_size / 1e6:.1f} MB)")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--date", nargs="+", type=date.fromisoformat,
@@ -200,9 +237,10 @@ def main() -> None:
         for old in args.out.parent.glob("texte-*.js"):
             old.unlink()
         (args.out.parent / data["extra"]).write_text(f"EXTRA({extra})", encoding="utf-8")
-    html = (HERE / "web_template.html").read_text(encoding="utf-8")
-    html = html.replace("<!--ONLINE-->\n", HEAD + "\n" if args.online else "").replace("/*DATA*/null", json.dumps(data).replace("<", "\\u003c"))
-    args.out.write_text(html, encoding="utf-8")
+    template = (HERE / "web_template.html").read_text(encoding="utf-8")
+    english = args.out.parent / "en" / "index.html" if args.online else args.out.with_stem(args.out.stem + "_en")
+    write_page(args.out, template, data, "de", "en/" if args.online else english.name)
+    write_page(english, translate(template), data, "en", "../" if args.online else args.out.name)
     if args.online:
         # Danach fragen geöffnete Seiten, um auf neue Daten hinzuweisen
         stand = {k: data["days"][0][k] for k in ("date", "end")}
@@ -210,7 +248,6 @@ def main() -> None:
         (args.out.parent / LEGAL.name).write_text(legal, encoding="utf-8")
         for name in ASSETS:
             shutil.copyfile(LEGAL.parent / name, args.out.parent / name)
-    print(f"  → {args.out} ({args.out.stat().st_size / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":

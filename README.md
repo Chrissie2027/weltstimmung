@@ -54,6 +54,12 @@ sechs Minuten abspielen, auf Wunsch mit Klang (Tonhöhe = Tonalität, verstimmt 
   Stelle, blättert man mit Zurück/Weiter. GDELT ordnet das alles automatisch zu, Fehler kommen vor.
 - Maus: ziehen dreht, Mausrad oder Doppelklick zoomt auf den Zeiger, Umschalt + ziehen (oder rechte Taste) verschiebt.
 
+## Englische Fassung
+
+`web.py` erzeugt beide Sprachen aus denselben Daten: online liegt die englische unter `en/`, lokal daneben als `…_en.html`.
+Die Texte stehen in `englisch.py` als Paare aus Deutsch und Englisch. Wer in `web_template.html` einen Text ändert, ändert ihn auch dort,
+sonst bricht der Bau mit einem Hinweis ab. Ereignisarten stehen in `cameo.py`, Ländernamen in `laender.py`. Das Impressum gibt es nur auf Deutsch.
+
 ## Online stellen (GitHub Pages)
 
 `.github/workflows/seite.yml` erzeugt die Seite stündlich neu und veröffentlicht sie. Schlägt ein Lauf fehl, bleibt die letzte Fassung online.
@@ -70,8 +76,8 @@ Datei `texte-….js`, die erst nach dem ersten Bild geladen wird. Suchmaschinen 
 
 **Tests:** `.venv/bin/python -m unittest discover tests` (ohne Internet) und nach `web.py --online` noch `.venv/bin/python pruefen.py`.
 
-**Vorschau beim Teilen:** Titel, Beschreibung und Adresse stehen in `web.py` (`HEAD`, `SITE_URL`), Bild und Symbol in `seiten/`
-(`vorschau.jpg`, `symbol.svg`, `symbol.png`). Das Bild ist fest und wird nicht stündlich erneuert, weil Messenger es lange
+**Vorschau beim Teilen:** Titel, Beschreibung und Adresse stehen in `web.py` (`PAGES`, `SITE_URL`), Bild und Symbol in `seiten/`
+(`vorschau.jpg`, `vorschau-en.jpg`, `symbol.svg`, `symbol.png`). Das Bild ist fest und wird nicht stündlich erneuert, weil Messenger es lange
 zwischenspeichern. Wer es austauscht, gibt ihm am besten einen neuen Namen.
 
 In öffentlichen Repositories schaltet GitHub den Zeitplan nach 60 Tagen ohne Änderungen ab; unter *Actions* wieder einschalten.

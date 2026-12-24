@@ -1,4 +1,4 @@
-"""Deutsche Ländernamen zu den Ländercodes (FIPS 10-4), die GDELT verwendet."""
+"""Deutsche und englische Ländernamen zu den Ländercodes (FIPS 10-4), die GDELT verwendet."""
 
 _TEXT = """
 AF Afghanistan|AG Algerien|AJ Aserbaidschan|AL Albanien|AM Armenien|AR Argentinien|AS Australien|AU Österreich|BA Bahrain
@@ -27,15 +27,40 @@ _ARTICLE = {
 NAMES |= {k: v[0] for k, v in _ARTICLE.items()}
 
 
+_ENGLISH = """
+AF Afghanistan|AG Algeria|AJ Azerbaijan|AL Albania|AM Armenia|AR Argentina|AS Australia|AU Austria|BA Bahrain
+BE Belgium|BG Bangladesh|BH Belize|BK Bosnia and Herzegovina|BL Bolivia|BM Myanmar|BO Belarus|BR Brazil|BU Bulgaria
+CA Canada|CB Cambodia|CE Sri Lanka|CH China|CI Chile|CM Cameroon|CO Colombia|CS Costa Rica|CU Cuba|CY Cyprus|DA Denmark
+EC Ecuador|EG Egypt|EI Ireland|EN Estonia|ES El Salvador|ET Ethiopia|EZ Czechia|FI Finland|FR France
+GG Georgia|GH Ghana|GL Greenland|GM Germany|GR Greece|GT Guatemala|GV Guinea|GY Guyana|HA Haiti|HK Hong Kong|HO Honduras
+HR Croatia|HU Hungary|IC Iceland|ID Indonesia|IN India|IS Israel|IT Italy|JA Japan|JM Jamaica|JO Jordan|KE Kenya
+KG Kyrgyzstan|KN North Korea|KS South Korea|KU Kuwait|KZ Kazakhstan|LG Latvia|LH Lithuania|LI Liberia|LU Luxembourg|LY Libya
+MI Malawi|ML Mali|MO Morocco|MP Mauritius|MT Malta|MU Oman|MX Mexico|MZ Mozambique|NG Niger|NI Nigeria|NO Norway|NP Nepal
+NU Nicaragua|NZ New Zealand|OD South Sudan|PA Paraguay|PE Peru|PK Pakistan|PL Poland|PM Panama|PO Portugal|QA Qatar|RI Serbia
+RO Romania|RS Russia|RW Rwanda|SA Saudi Arabia|SF South Africa|SG Senegal|SI Slovenia|SN Singapore|SO Somalia|SP Spain
+SU Sudan|SW Sweden|SY Syria|TH Thailand|TS Tunisia|TW Taiwan|TX Turkmenistan|TZ Tanzania|UG Uganda|UK United Kingdom
+UV Burkina Faso|UY Uruguay|UZ Uzbekistan|VE Venezuela|VM Vietnam|WA Namibia|ZA Zambia|ZI Zimbabwe
+US USA|UP Ukraine|TU Turkey|IR Iran|IZ Iraq|LE Lebanon|YM Yemen|SZ Switzerland|NL Netherlands|RP Philippines|AE UAE
+LO Slovakia|WE West Bank|GZ Gaza Strip|KV Kosovo|MK North Macedonia|MD Moldova|CG DR Congo|CF Republic of the Congo|GA Gambia
+"""
+NAMES_EN = dict(item.strip().split(" ", 1) for line in _ENGLISH.strip().splitlines() for item in line.split("|"))
+_THE = {"US", "UK", "NL", "RP", "AE", "WE", "GZ", "CG", "CF", "GA"}
+
+
+def from_(code: str) -> str:
+    """Englischer Name nach „from“: „the Netherlands“, „Pakistan“."""
+    return ("the " if code in _THE else "") + NAMES_EN[code]
+
+
 def aus(code: str) -> str:
     """Name im Dativ: „der Ukraine“, „Pakistan“."""
     return _ARTICLE[code][1] if code in _ARTICLE else NAMES[code]
 
 
-def place_name(place: str, country: str) -> str:
-    """„Kabul, Kabol, Afghanistan“ → „Kabul, Afghanistan“ mit deutschem Ländernamen."""
+def place_name(place: str, country: str, english: bool = False) -> str:
+    """„Kabul, Kabol, Afghanistan“ → „Kabul, Afghanistan“ mit deutschem oder englischem Ländernamen."""
     parts = [p.strip() for p in str(place).split(",")]
-    land = NAMES.get(country, parts[-1])
+    land = (NAMES_EN if english else NAMES).get(country, parts[-1])
     if parts[0].lower() in ("gaza", "gaza strip"):
-        return "Gazastreifen"
+        return "Gaza Strip" if english else "Gazastreifen"
     return land if len(parts) == 1 else f"{parts[0]}, {land}"
