@@ -20,8 +20,9 @@ import requests
 from cameo import KINDS_EN, label
 from englisch import translate
 from fetch import DATA_DIR, load_day
+from laender import NAMES, NAMES_EN, SAME, slug
 from palette import ABSOLUTE, STOPS, STOPS_CVD, relative_scale
-from themen import mood, topics
+from themen import countries, mood, topics
 
 HERE = Path(__file__).parent
 LEGAL = HERE / "seiten" / "impressum.html"
@@ -65,7 +66,8 @@ def head(lang: str) -> str:
 # Streuung in Grad je GDELT-Geotyp: 1=Land, 2/5=Bundesstaat, 3/4=Stadt
 JITTER_DEG = {1: 2.2, 2: 0.9, 5: 0.9, 3: 0.12, 4: 0.12}
 EVENT = np.dtype([("lon", "<i2"), ("lat", "<i2"), ("t", "<u2"), ("tone", "<i2"),
-                  ("gold", "i1"), ("echo", "u1"), ("pad", "<u2")])
+                  ("gold", "i1"), ("echo", "u1"), ("land", "<u2")])
+CODES = sorted(NAMES)  # "land" ist die Stelle in dieser Liste plus 1; 0 = kein bekanntes Land
 
 
 # Natural Earth, 1:50 Mio., gemeinfrei
@@ -111,6 +113,7 @@ def pack_events(df: pd.DataFrame, rng: np.random.Generator) -> bytes:
     out["tone"] = np.round(np.clip(df.tone.to_numpy(), -100, 100) / 100 * 32767)
     out["gold"] = np.round(df.goldstein.fillna(0).to_numpy() / 10 * 127)
     out["echo"] = np.round(_echo(df.mentions) * 255)
+    out["land"] = pd.Index(CODES).get_indexer(df.country) + 1
     return out.tobytes()
 
 
@@ -180,6 +183,7 @@ def build_day(day: date, arcs: int, translated: bool) -> dict:
         df = df.assign(translated=False)
     # Erst die englischen, dann die übersetzten: „nur englisch“ ist damit einfach der Anfang der Liste
     df = df.sort_values(["translated", "minute"], kind="stable").reset_index(drop=True)
+    df["country"] = df.country.replace(SAME)
     english = df[~df.translated]
     parts = [english] + ([df[df.translated]] if translated else [])
     seed = int(day.strftime("%Y%m%d"))
@@ -187,6 +191,7 @@ def build_day(day: date, arcs: int, translated: bool) -> dict:
     print(f"  {day}: " + " + ".join(f"{len(p)}" for p in parts) + " Ereignisse")
     return {
         "date": day.isoformat(), "end": _end(day, df), "events": _b64(events), "details": _b64(pack_details(df)),
+        "lands": [countries(v) for v in ([english, df] if translated else [english])],
         "variants": [_variant(v, arcs) for v in ([english, df] if translated else [english])],
     }
 
@@ -228,11 +233,12 @@ def main() -> None:
     data = {"online": args.online, "absolute": ABSOLUTE, "palettes": [STOPS, STOPS_CVD],
             "map": {k: base64.b64encode(pack_map(v)).decode() for k, v in MAP_LAYERS.items()},
             "days": [build_day(d, args.boegen, not args.nur_englisch) for d in days]}
+    data["lands"] = {"codes": CODES, "names": {c: [NAMES[c], NAMES_EN[c], slug(c)] for c in CODES}, "days": [d.pop("lands") for d in data["days"]]}
     args.out.parent.mkdir(exist_ok=True)
     if args.online:
-        # Kartentexte und Weltkarte braucht erst, wer klickt: eigene Datei, die nach dem ersten Bild geladen wird.
+        # Kartentexte, Länder und Weltkarte braucht erst, wer klickt: eigene Datei, die nach dem ersten Bild geladen wird.
         # Der Name hängt am Inhalt, damit Seite und Texte nie aus verschiedenen Läufen stammen.
-        extra = json.dumps({"map": data.pop("map"), "details": [d.pop("details") for d in data["days"]]})
+        extra = json.dumps({"map": data.pop("map"), "lands": data.pop("lands"), "details": [d.pop("details") for d in data["days"]]})
         data["extra"] = f"texte-{hashlib.sha256(extra.encode()).hexdigest()[:12]}.js"
         for old in args.out.parent.glob("texte-*.js"):
             old.unlink()

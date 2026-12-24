@@ -53,6 +53,7 @@ def check_page(site: Path, lang: str) -> dict:
     check(all(extra["map"].get(k) for k in ("coast", "border")), "Weltkarte fehlt")
     check(len(data["days"]) == len(extra["details"]) == 1, "die Seite soll genau einen Tag enthalten")
 
+    lands = extra["lands"]
     day = data["days"][0]
     n = len(base64.b64decode(day["events"])) / EVENT.itemsize
     details = json.loads(gzip.decompress(base64.b64decode(extra["details"][0])))
@@ -64,6 +65,9 @@ def check_page(site: Path, lang: str) -> dict:
     for v in day["variants"]:
         check(sum(v["count"]) == v["n"], "Zeitleiste passt nicht zu den Ereignissen")
         check(all(0 <= t["event"] < v["n"] and t["title"] for t in v["topics"]), "ein Thema zeigt auf kein Ereignis")
+    for v, countries in zip(day["variants"], lands["days"][0], strict=True):
+        check(all(c in lands["names"] and 0 < e["n"] <= v["n"] and all(0 <= t["event"] < v["n"] for t in e["topics"])
+                  for c, e in countries.items()), "Länderdaten passen nicht zu den Ereignissen")
     print(f"  Dateien und Daten in Ordnung ({lang}): {day['date']}, {n:.0f} Ereignisse, {len(day['variants'][-1]['topics'])} Themen")
     return data
 

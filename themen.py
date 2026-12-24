@@ -6,9 +6,11 @@ zwei kennzeichnenden Wörter enthalten, gelten als ein Thema. Gleichlautende Tex
 
 import re
 from collections import Counter, defaultdict
+from functools import lru_cache
 from itertools import combinations
 from urllib.parse import unquote, urlsplit
 
+import numpy as np
 import pandas as pd
 
 from laender import NAMES, aus, from_, place_name
@@ -47,6 +49,7 @@ SMALL = set("""a an the of in on at to for from by with and or as is are be s t 
 de la el los las del en y por para con que un una se su al le les des du et dans pour der die das und im von zu""".split()) - {"who"}
 
 
+@lru_cache(maxsize=None)
 def _slug(url: str) -> str:
     """Der Teil der Adresse mit der Überschrift: das Stück mit den meisten durch Striche getrennten Wörtern."""
     parts = [re.sub(r"\.\w{2,5}$", "", p) for p in unquote(urlsplit(url).path).split("/")]
@@ -55,12 +58,14 @@ def _slug(url: str) -> str:
     return " ".join(best).lower() if len(best) >= 4 else ""
 
 
+@lru_cache(maxsize=None)
 def _domain(url: str) -> str:
     host = (urlsplit(url).hostname or "").split(".")
     n = 3 if len(host) > 2 and len(host[-1]) == 2 and len(host[-2]) <= 3 else 2
     return ".".join(host[-n:])
 
 
+@lru_cache(maxsize=None)
 def _tokens(slug: str) -> frozenset[str]:
     return frozenset(ALIAS.get(w, w) for w in slug.split() if len(w) >= 4 and w not in STOP and not w.isdigit())
 
@@ -95,23 +100,32 @@ def mood(df: pd.DataFrame) -> dict[str, str]:
             "en": f"Reports from {names(low or high, from_, 'and')} sound especially {'negative' if low else 'positive'}."}
 
 
-def topics(df: pd.DataFrame, count: int = 8) -> list[dict]:
+def _slim(df: pd.DataFrame) -> pd.DataFrame:
+    """Nur die nötigen Spalten, Texte als Python-Objekte: Das beschleunigt die vielen kleinen Zugriffe deutlich."""
+    text = {c: object for c in ("url", "place", "country")}
+    return df[["url", "place", "country", "translated", "geo_type", "tone", "mentions", "lon", "lat"]].astype(text)
+
+
+def topics(df: pd.DataFrame, count: int = 8, min_media: int = MIN_MEDIA) -> list[dict]:
     """Die meistbeachteten Themen; "event" ist die Zeilennummer eines typischen Ereignisses in df."""
+    df = _slim(df)
     art = pd.DataFrame({"url": df.url.dropna().unique()})
     art["slug"] = art.url.map(_slug)
     art = art[art.slug != ""]
     art["domain"] = art.url.map(_domain)
     texts = art.drop_duplicates("slug")  # derselbe Text in vielen Zeitungen zählt einmal
+    link = texts.url.to_dict()
     media: dict[tuple, set] = defaultdict(set)
     rows: dict[tuple, set] = defaultdict(set)
     tok = {i: _tokens(s) for i, s in texts.slug.items()}
+    often = Counter(w for words in tok.values() for w in words)  # seltenere Wörter können kein Thema bilden
     for (i, words), dom in zip(tok.items(), texts.domain, strict=True):
-        for pair in combinations(sorted(words)[:14], 2):
+        for pair in combinations([w for w in sorted(words)[:14] if often[w] >= min_media], 2):
             if frozenset(pair) in FIXED:
                 continue
             media[pair].add(dom)
             rows[pair].add(i)
-    ranked = sorted((p for p in media if len(media[p]) >= MIN_MEDIA), key=lambda p: (-len(media[p]), p))
+    ranked = sorted((p for p in media if len(media[p]) >= min_media), key=lambda p: (-len(media[p]), p))
     used: set = set()
     used_words: list[set] = []
     out = []
@@ -129,18 +143,69 @@ def topics(df: pd.DataFrame, count: int = 8) -> list[dict]:
             used |= ids
             continue
         # typischer Artikel: enthält möglichst viele der häufigen Wörter und wenig anderes
-        ev = df.iloc[[k for i in ids for k in by_url[texts.url[i]]]]
+        ev = df.iloc[[k for i in ids for k in by_url[link[i]]]]
         known = ev[ev.geo_type != 1]
         place = (known if len(known) else ev).groupby("place").url.nunique().sort_values(ascending=False, kind="stable").index[0]
         here = set(ev[ev.place == place].url)
-        rep = max((i for i in ids if texts.url[i] in here),
-                  key=lambda i: (texts.url[i] in english, sum(freq[w] for w in tok[i]) / (len(tok[i]) + 3), -i))
-        cand = df.iloc[by_url[texts.url[rep]]]
-        cand = cand[cand.place == place]
-        best = cand.mentions.to_numpy().argmax()
-        out.append({"event": int(by_url[texts.url[rep]][(df.place.iloc[by_url[texts.url[rep]]] == place).to_numpy()][best]),
+        rep = max((i for i in ids if link[i] in here),
+                  key=lambda i: (link[i] in english, sum(freq[w] for w in tok[i]) / (len(tok[i]) + 3), -i))
+        cand = df.iloc[by_url[link[rep]]]
+        at = np.flatnonzero((cand.place == place).to_numpy())
+        best = at[cand.mentions.to_numpy()[at].argmax()]
+        out.append({"event": int(by_url[link[rep]][best]),
                     "title": _title(texts.slug[rep]), "place": {lang: place_name(place, cand.country.iloc[best], lang == "en") for lang in ("de", "en")},
                     "media": len(media[pair]), "tone": round(float(ev.groupby("url").tone.first().mean()), 1)})
         used |= ids
         used_words.append(core)
+    return out
+
+
+def _readable(url: str, english: bool) -> bool:
+    """Überschrift voraussichtlich auf Englisch oder Deutsch, nach Quelle und Endung der Adresse."""
+    return english or _domain(url).rsplit(".", 1)[-1] in ("de", "at", "ch")
+
+
+def _single_reports(df: pd.DataFrame, count: int, seen: list[frozenset]) -> list[dict]:
+    """Viel beachtete einzelne Berichte, für Länder mit zu wenigen gemeinsamen Themen."""
+    e = df.assign(slug=df.url.fillna("").map(_slug), row=range(len(df)))
+    e = e[(e.slug != "").to_numpy() & np.array([_readable(u, not t) for u, t in zip(e.url.fillna(""), e.translated, strict=True)], bool)]
+    e = e.assign(domain=e.url.map(_domain))
+    g = e.groupby("slug").agg(media=("domain", "nunique"), mentions=("mentions", "max")).sort_values(["media", "mentions"], ascending=False, kind="stable")
+    where = e.groupby("slug").indices
+    out = []
+    for s, media in g.media.items():
+        if len(out) >= count:
+            break
+        words = _tokens(s)
+        if any(len(words & w) >= 2 for w in seen):
+            continue
+        seen.append(words)
+        rows = e.iloc[where[s]]
+        best = rows.iloc[rows.mentions.to_numpy().argmax()]
+        out.append({"event": int(best.row), "title": _title(s), "media": int(media), "tone": round(float(rows.tone.mean()), 1),
+                    "place": {lang: place_name(best.place, best.country, lang == "en") for lang in ("de", "en")}})
+    return out
+
+
+def countries(df: pd.DataFrame, count: int = 6, min_events: int = 20) -> dict[str, dict]:
+    """Je Land Zahl und mittlere Tonalität der Meldungen, Lage für den Globus und die wichtigsten Themen."""
+    df = _slim(df)
+    out = {}
+    for code, rows in df.groupby("country").indices.items():
+        if code not in NAMES or len(rows) < min_events:
+            continue
+        part = df.iloc[rows].reset_index(drop=True)
+        found = topics(part, 2 * count, 3)
+        # Lesbare Überschriften zuerst, andere Sprachen nur zum Auffüllen
+        good = [t for t in found if _readable(part.url[t["event"]], not part.translated[t["event"]])]
+        found = (good + [t for t in found if t not in good][:max(0, 3 - len(good))])[:count]
+        if len(found) < 5:
+            found += _single_reports(part, 5 - len(found), [_tokens(_slug(part.url[t["event"]])) for t in found])
+        known = part[part.geo_type != 1] if (part.geo_type != 1).any() else part
+        lon, lat = (float(np.percentile(known[c], 50, method="lower")) for c in ("lon", "lat"))
+        # Ausdehnung in Grad: Große Länder brauchen mehr Abstand
+        dx = ((known.lon - lon + 180) % 360 - 180).abs() * np.cos(np.radians(lat))
+        size = float(np.percentile(np.hypot(dx, known.lat - lat), 85))
+        out[code] = {"n": len(part), "tone": round(float(part.tone.mean()), 2), "lon": round(lon, 2), "lat": round(lat, 2),
+                     "far": round(min(.8, max(.45, .4 + size / 50)), 2), "topics": [t | {"event": int(rows[t["event"]])} for t in found]}
     return out

@@ -146,6 +146,29 @@ class Themen(WithData):
         self.assertEqual(themen.topics(self.table(themen.MIN_MEDIA - 1)), [])
 
 
+class Laender(WithData):
+    def test_land_mit_themen_und_einzelnen_berichten(self):
+        s = "20260115000000"
+        lines = [line(i, s, f"https://zeitung{i}.de/vulkan-island-ausbruch-{e}")
+                 for i, e in enumerate(["alpha", "bravo", "charlie", "delta"])]
+        lines += [line(10 + i, s, "https://blatt.de/katze-rettet-kleinen-hund") for i in range(16)]
+        lines += [line(40 + i, s, "https://blatt.rs/x", country="RB", place="Serbia", lat=44.8, lon=20.5) for i in range(20)]
+        lines += [line(70, s, "https://blatt.fr/x", country="FR")]
+        self.files[s] = answer(lines=lines)
+        with redirect_stdout(io.StringIO()):
+            d = web.build_day(DAY, 0, False)
+        lands = d["lands"][0]
+        self.assertEqual(set(lands), {"GM", "RI"})  # RB zählt als Serbien, Frankreich hat zu wenige Meldungen
+        self.assertEqual([(t["title"], t["media"]) for t in lands["GM"]["topics"]][1], ("Katze Rettet Kleinen Hund", 1))
+        self.assertEqual((lands["GM"]["n"], lands["GM"]["topics"][0]["media"], lands["RI"]["lat"]), (20, 4, 44.8))
+        ev = np.frombuffer(web.base64.b64decode(d["events"]), web.EVENT)
+        self.assertEqual(int((ev["land"] == web.CODES.index("RI") + 1).sum()), 20)
+
+    def test_kennungen_sind_eindeutig(self):
+        self.assertEqual(len({laender.slug(c) for c in laender.NAMES}), len(laender.NAMES))
+        self.assertEqual(laender.slug("KS"), "south-korea")
+
+
 class Englisch(unittest.TestCase):
     def test_vorlage_vollstaendig_uebersetzt(self):
         html = englisch.translate((web.HERE / "web_template.html").read_text(encoding="utf-8"))

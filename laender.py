@@ -1,5 +1,8 @@
 """Deutsche und englische Ländernamen zu den Ländercodes (FIPS 10-4), die GDELT verwendet."""
 
+import re
+import unicodedata
+
 _TEXT = """
 AF Afghanistan|AG Algerien|AJ Aserbaidschan|AL Albanien|AM Armenien|AR Argentinien|AS Australien|AU Österreich|BA Bahrain
 BE Belgien|BG Bangladesch|BH Belize|BK Bosnien und Herzegowina|BL Bolivien|BM Myanmar|BO Belarus|BR Brasilien|BU Bulgarien
@@ -13,6 +16,12 @@ NU Nicaragua|NZ Neuseeland|OD Südsudan|PA Paraguay|PE Peru|PK Pakistan|PL Polen
 RO Rumänien|RS Russland|RW Ruanda|SA Saudi-Arabien|SF Südafrika|SG Senegal|SI Slowenien|SN Singapur|SO Somalia|SP Spanien
 SU Sudan|SW Schweden|SY Syrien|TH Thailand|TS Tunesien|TW Taiwan|TX Turkmenistan|TZ Tansania|UG Uganda|UK Großbritannien
 UV Burkina Faso|UY Uruguay|UZ Usbekistan|VE Venezuela|VM Vietnam|WA Namibia|ZA Sambia|ZI Simbabwe
+AA Aruba|AC Antigua und Barbuda|AN Andorra|AO Angola|AY Antarktis|BB Barbados|BC Botsuana|BD Bermuda|BN Benin|BT Bhutan|BX Brunei
+BY Burundi|CJ Kaimaninseln|CV Kap Verde|DJ Dschibuti|DO Dominica|EK Äquatorialguinea|ER Eritrea|FJ Fidschi|GB Gabun|GI Gibraltar|GJ Grenada
+GK Guernsey|GP Guadeloupe|GQ Guam|IV Elfenbeinküste|JE Jersey|KR Kiribati|LA Laos|LS Liechtenstein|LT Lesotho|MA Madagaskar|MC Macau
+MB Martinique|MJ Montenegro|MN Monaco|MR Mauretanien|MY Malaysia|NH Vanuatu|NS Suriname|PP Papua-Neuguinea|PS Palau|PU Guinea-Bissau
+RE Réunion|RQ Puerto Rico|SC St. Kitts und Nevis|SL Sierra Leone|TD Trinidad und Tobago|TI Tadschikistan|TN Tonga|TO Togo|TT Osttimor
+VC St. Vincent und die Grenadinen|WS Samoa
 """
 NAMES = dict(item.strip().split(" ", 1) for line in _TEXT.strip().splitlines() for item in line.split("|"))
 # Länder mit Artikel: Name allein, Name nach „aus“
@@ -23,6 +32,10 @@ _ARTICLE = {
     "LO": ("Slowakei", "der Slowakei"), "WE": ("Westjordanland", "dem Westjordanland"), "GZ": ("Gazastreifen", "dem Gazastreifen"),
     "KV": ("Kosovo", "dem Kosovo"), "MK": ("Nordmazedonien", "Nordmazedonien"), "MD": ("Moldau", "der Republik Moldau"),
     "CG": ("DR Kongo", "der DR Kongo"), "CF": ("Republik Kongo", "der Republik Kongo"), "GA": ("Gambia", "Gambia"),
+    "BF": ("Bahamas", "den Bahamas"), "CD": ("Tschad", "dem Tschad"), "CT": ("Zentralafrikanische Republik", "der Zentralafrikanischen Republik"),
+    "DR": ("Dominikanische Republik", "der Dominikanischen Republik"), "MG": ("Mongolei", "der Mongolei"), "MV": ("Malediven", "den Malediven"),
+    "RM": ("Marshallinseln", "den Marshallinseln"), "SE": ("Seychellen", "den Seychellen"), "VQ": ("Amerikanische Jungferninseln", "den Amerikanischen Jungferninseln"),
+    "VT": ("Vatikanstadt", "der Vatikanstadt"),
 }
 NAMES |= {k: v[0] for k, v in _ARTICLE.items()}
 
@@ -42,9 +55,24 @@ SU Sudan|SW Sweden|SY Syria|TH Thailand|TS Tunisia|TW Taiwan|TX Turkmenistan|TZ 
 UV Burkina Faso|UY Uruguay|UZ Uzbekistan|VE Venezuela|VM Vietnam|WA Namibia|ZA Zambia|ZI Zimbabwe
 US USA|UP Ukraine|TU Turkey|IR Iran|IZ Iraq|LE Lebanon|YM Yemen|SZ Switzerland|NL Netherlands|RP Philippines|AE UAE
 LO Slovakia|WE West Bank|GZ Gaza Strip|KV Kosovo|MK North Macedonia|MD Moldova|CG DR Congo|CF Republic of the Congo|GA Gambia
+AA Aruba|AC Antigua and Barbuda|AN Andorra|AO Angola|AY Antarctica|BB Barbados|BC Botswana|BD Bermuda|BN Benin|BT Bhutan|BX Brunei
+BY Burundi|CJ Cayman Islands|CV Cape Verde|DJ Djibouti|DO Dominica|EK Equatorial Guinea|ER Eritrea|FJ Fiji|GB Gabon|GI Gibraltar|GJ Grenada
+GK Guernsey|GP Guadeloupe|GQ Guam|IV Ivory Coast|JE Jersey|KR Kiribati|LA Laos|LS Liechtenstein|LT Lesotho|MA Madagascar|MC Macau
+MB Martinique|MJ Montenegro|MN Monaco|MR Mauritania|MY Malaysia|NH Vanuatu|NS Suriname|PP Papua New Guinea|PS Palau|PU Guinea-Bissau
+RE Réunion|RQ Puerto Rico|SC St Kitts and Nevis|SL Sierra Leone|TD Trinidad and Tobago|TI Tajikistan|TN Tonga|TO Togo|TT Timor-Leste
+VC St Vincent and the Grenadines|WS Samoa
+BF Bahamas|CD Chad|CT Central African Republic|DR Dominican Republic|MG Mongolia|MV Maldives|RM Marshall Islands|SE Seychelles|VQ US Virgin Islands|VT Vatican City
 """
 NAMES_EN = dict(item.strip().split(" ", 1) for line in _ENGLISH.strip().splitlines() for item in line.split("|"))
-_THE = {"US", "UK", "NL", "RP", "AE", "WE", "GZ", "CG", "CF", "GA"}
+_THE = {"US", "UK", "NL", "RP", "AE", "WE", "GZ", "CG", "CF", "GA", "BF", "CT", "DR", "MV", "RM", "SE", "VQ", "CJ"}
+# GDELT führt manche Länder unter zwei Codes
+SAME = {"RB": "RI"}
+
+
+def slug(code: str) -> str:
+    """Kennung für die Adresse der Seite, in beiden Sprachen gleich: „south-korea“."""
+    plain = unicodedata.normalize("NFKD", NAMES_EN[code]).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z]+", "-", plain).strip("-")
 
 
 def from_(code: str) -> str:

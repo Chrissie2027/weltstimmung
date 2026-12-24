@@ -40,6 +40,8 @@ sechs Minuten abspielen, auf Wunsch mit Klang (Tonhöhe = Tonalität, verstimmt 
 - **Einstieg:** erklärt in einem Satz, was man sieht, und dient beim Laden zugleich als Ladeanzeige.
 - **Themen des Tages** (Knopf oder Taste N): worüber besonders viele Medien mit eigenen Texten berichten. `themen.py` gruppiert die
   Artikel nach gemeinsamen Wörtern in ihren Adressen; gleichlautende Texte zählen einmal. Ein Klick fliegt zum Ort.
+- **Länder:** In der Themenliste (oder mit Taste L) lässt sich ein Land wählen. Seine Ereignisse werden hervorgehoben, dazu kommen mittlere
+  Tonalität und Themen von dort. Direkt aufrufbar mit `?land=germany` (Kennung = englischer Name, siehe `laender.py`). Gelistet sind Länder ab 20 Meldungen.
 - Überlagern sich Punkte, wird ihre *mittlere Tonalität* eingefärbt.
 - Die Bögen sind die meistbeachteten Einzelereignisse je Ortspaar.
 - Die Uhrzeit ist der Zeitpunkt der Meldung in UTC, nicht der des Ereignisses.
@@ -48,7 +50,7 @@ sechs Minuten abspielen, auf Wunsch mit Klang (Tonhöhe = Tonalität, verstimmt 
 - **Meditation** (Knopf oder Taste M): langsamer Flug durch alle fünf Formen ohne Bedienelemente, eine Runde dauert knapp
   sieben Minuten. Die Musik entsteht live im Browser, ohne Aufnahmen oder fremde Kompositionen. T schaltet sie ab, Esc beendet.
 - **Anleitung** (Knopf oben links oder Taste H): erklärt Bild, Darstellungen, Bedienung und Daten direkt auf der Seite. Der Text steht in `web_template.html`.
-- Tasten: 1–5 Darstellung, Leertaste abspielen, Esc ganzer Tag, F Vollbild, S Quellen (englisch/alle Sprachen), P Palette, K Weltkarte (Globus, Innenhimmel, Gezeiten), + und − Zoom, 0 ganze Ansicht.
+- Tasten: 1–5 Darstellung, Leertaste abspielen, Esc ganzer Tag, F Vollbild, S Quellen (englisch/alle Sprachen), P Palette, L Land, K Weltkarte (Globus, Innenhimmel, Gezeiten), + und − Zoom, 0 ganze Ansicht.
 - Die Weltkarte ist anfangs aus. Küsten und Grenzen: [Natural Earth](https://www.naturalearthdata.com/), gemeinfrei.
 - Klick auf einen Punkt: Art, Akteure, Ort, Zeit, Tonalität und Link zum Artikel. Liegen mehrere Ereignisse an der
   Stelle, blättert man mit Zurück/Weiter. GDELT ordnet das alles automatisch zu, Fehler kommen vor.

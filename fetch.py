@@ -130,9 +130,12 @@ def _load(day: date, kind: str, suffix: str) -> pd.DataFrame:
     df = df.drop_duplicates("id")
     df["minute"] = (df.added // 100 % 100) + (df.added // 10000 % 100) * 60
     df = df.sort_values("added", kind="stable").reset_index(drop=True)
-    df.to_parquet(cache)
+    # Erst fertig schreiben, dann austauschen: So liest niemand eine halbe Datei
+    part = cache.with_suffix(f".{os.getpid()}.tmp")
+    df.to_parquet(part)
     if failed:
-        os.utime(cache, (0, 0))  # gilt damit als unvollständig
+        os.utime(part, (0, 0))  # gilt damit als unvollständig
+    part.replace(cache)
     return df
 
 
