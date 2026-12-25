@@ -109,9 +109,10 @@ header,#views,#text,footer{transition:opacity .5s}
 footer>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 22px}footer{gap:4px}#bar{height:44px}
 footer>div:last-child{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 18px}#vals,#ramp,#ramp+.row{flex:0 0 100%}#ramp{margin:2px 0}footer .row{gap:0 20px}footer .row button{padding:4px 0}#stat{gap:16px}
 #card,#topics{bottom:calc(var(--foot,250px) + 8px);max-height:calc(100dvh - var(--foot,250px) - var(--head,214px) - 16px)}
-#card{max-height:min(45dvh,calc(100dvh - var(--foot,250px) - var(--head,214px) - 16px))}
+#card{max-height:min(45dvh,calc(100dvh - var(--foot,250px) - var(--head,214px) - 136px))}
 body.info #zoom,body.list #zoom{visibility:hidden}}
 @media(max-width:900px) and (min-height:521px) and (max-height:740px){body.list:not(.info) #views{visibility:hidden}body.list footer>div:last-child,body.info footer>div:last-child{display:none}#topics{max-height:calc(100dvh - var(--foot,250px) - var(--top,148px) - 16px)}}
+@media(max-width:900px) and (min-height:521px) and (max-height:950px){body.info #views{visibility:hidden}body.info footer>div:last-child{display:none}#card{max-height:calc(100dvh - var(--foot,250px) - var(--top,148px) - 136px)}}
 @media(max-height:520px) and (orientation:landscape){
 header{left:18px;right:18px;top:8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 18px}
 header h1{font-size:18px;letter-spacing:.18em}header .tagline,#text{display:none}
@@ -521,7 +522,7 @@ const seek=x=>{now=Math.max(0,Math.min(day.src.end-1e-4,x));play=1;lastStep=-1;u
 {const b=$('bar');const at=e=>{const r=b.getBoundingClientRect();seek((e.clientX-r.left)/r.width)};b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);at(e)};b.onpointermove=e=>{if(e.buttons)at(e)}}
 let press=null,drag=null;const pts=new Map;
 canvas.onpointerdown=e=>{if(zen){showHint();return}canvas.setPointerCapture(e.pointerId);press=pts.size?null:[e.clientX,e.clientY,e.button];pts.set(e.pointerId,[e.clientX,e.clientY]);drag=true};
-canvas.onpointermove=e=>{if(!pts.has(e.pointerId))return;if(press){if(Math.hypot(e.clientX-press[0],e.clientY-press[1])<5)return;press=null}const o=pts.get(e.pointerId);if(pts.size==2){const q=[...pts].find(p=>p[0]!=e.pointerId)[1],a=Math.hypot(o[0]-q[0],o[1]-q[1]),b=Math.hypot(e.clientX-q[0],e.clientY-q[1]);zoom(a/b,(q[0]+e.clientX)/2,(q[1]+e.clientY)/2)}
+canvas.onpointermove=e=>{if(!pts.has(e.pointerId))return;if(press){if(Math.hypot(e.clientX-press[0],e.clientY-press[1])<5)return;press=null}follow=false;const o=pts.get(e.pointerId);if(pts.size==2){const q=[...pts].find(p=>p[0]!=e.pointerId)[1],a=Math.hypot(o[0]-q[0],o[1]-q[1]),b=Math.hypot(e.clientX-q[0],e.clientY-q[1]);zoom(a/b,(q[0]+e.clientX)/2,(q[1]+e.clientY)/2)}
  else (e.shiftKey||e.buttons&2?pan:rotate)(e.clientX-o[0],e.clientY-o[1]);pts.set(e.pointerId,[e.clientX,e.clientY])};
 canvas.onpointercancel=e=>{press=null;pts.delete(e.pointerId);drag=pts.size>0};
 canvas.onpointerup=e=>{if(press&&press[2]==0&&e.detail!==2)pick(e.clientX,e.clientY);press=null;pts.delete(e.pointerId);drag=pts.size>0};
@@ -544,7 +545,7 @@ function closeCard(){found=[];$('card').hidden=true;document.body.classList.remo
 async function details(v){const d=v.src;if(!d.info)d.info=(async()=>{await loadExtra();const s=new Blob([bytes(d.details)]).stream().pipeThrough(new DecompressionStream('gzip'));const j=JSON.parse(await new Response(s).text());if(DATA.kinds)j.kind.v=j.kind.v.map(k=>DATA.kinds[k]||k);delete d.details;return j})().catch(e=>{d.info=null;throw e});return d.info}
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
 const title=s=>s.toLowerCase().replace(/(^|[\s\-(])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
-async function card(){const box=$('card'),d=day,i=found[at];document.body.classList.add('info');box.hidden=false;if(!d.ready)box.replaceChildren(el('p','Angaben werden geladen …','d'));
+async function card(){const box=$('card'),d=day,i=found[at];follow=true;document.body.classList.add('info');box.hidden=false;if(!d.ready)box.replaceChildren(el('p','Angaben werden geladen …','d'));
  let D;try{D=await details(d);d.ready=true}catch{const b=el('button','Seite neu laden');b.onclick=()=>location.reload();box.replaceChildren(el('p','Die Angaben zu diesem Ereignis konnten nicht geladen werden. Vielleicht gibt es inzwischen einen neueren Stand der Seite.'),b);return}
  if(d!=day||found[at]!==i)return;const g=k=>D[k].v[D[k].i[i]],f=d.f,o=i*6,min=Math.floor(f[o+2]*96)*15,gold=Math.round(f[o+4]*100)/10,out=[];
  const x=el('button','×');x.id='close';x.setAttribute('aria-label','Schließen');x.onclick=closeCard;out.push(x);const tp=(land?landInfo(land):day).topics.find(t=>t.event==i&&topicOpen);if(tp)out.push(el('h2',tp.title),el('p',land?`Berichtet von: ${outlets(tp.media)}. Ein Ereignis daraus:`:`Thema des Tages in ${tp.media} Medien. Ein Ereignis daraus:`,'d'),el('p',g('kind')));else out.push(el('h2',g('kind')));
@@ -562,8 +563,8 @@ const level=c=>to==1?tan(VIEWS[1].fov)/tan(c.fov):base()/c.dist;
 function axes(c){const cp=Math.cos(c.pitch),z=[Math.sin(c.yaw)*cp,Math.sin(c.pitch),Math.cos(c.yaw)*cp],x=[Math.cos(c.yaw),0,-Math.sin(c.yaw)];
  return{x,y:[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]],z}}
 // Zoomt um den Faktor k (<1 = näher); der Punkt unter (px,py) bleibt an seiner Stelle
-function zoom(k,px=innerWidth/2,py=innerHeight*.455){
- const nx=(px/innerWidth*2-1)*innerWidth/innerHeight,ny=1-py/innerHeight*2-.09,t=tan(goal.fov);
+function zoom(k,px=innerWidth/2+off.x,py=innerHeight*.455+off.y){
+ const nx=((px-off.x)/innerWidth*2-1)*innerWidth/innerHeight,ny=1-(py-off.y)/innerHeight*2-.09,t=tan(goal.fov);
  if(to==1){const t2=Math.max(tan(4),Math.min(tan(105),t*k)),A=axes(goal),ray=A.z.map((v,i)=>-v+(A.x[i]*nx+A.y[i]*ny)*t);goal.fov=Math.atan(t2)*360/Math.PI;
   for(let j=0;j<12;j++){const B=axes(goal),[X,Y,Z]=[B.x,B.y,B.z].map(a=>a.reduce((n,v,i)=>n+v*ray[i],0));goal.yaw-=(X/-Z-nx*t2)*.8/Math.max(.3,Math.cos(goal.pitch));goal.pitch=Math.max(-1.5,Math.min(1.5,goal.pitch-(Y/-Z-ny*t2)*.8))}
   return}
@@ -580,10 +581,10 @@ function rotate(dx,dy){if(to==1){const q=.0022*tan(goal.fov)/tan(78);goal.yaw+=d
  const q=to==0?.005*Math.max(.04,Math.min(1,1/level(goal))):.005,A=axes(goal),T=[goal.tx,goal.ty,goal.tz],l=[A.x,A.y,A.z].map(a=>a.reduce((n,v,i)=>n+v*T[i],0));
  goal.yaw-=dx*q;goal.pitch=Math.max(-1.5,Math.min(1.5,goal.pitch+dy*q));
  if(to==0){const B=axes(goal);['tx','ty','tz'].forEach((n,i)=>goal[n]=B.x[i]*l[0]+B.y[i]*l[1]+B.z[i]*l[2])}}
-canvas.addEventListener('wheel',e=>{e.preventDefault();if(zen)return;zoom(Math.exp(Math.max(-240,Math.min(240,e.deltaY*(e.deltaMode==1?33:1)))*.0018),e.clientX,e.clientY)},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();if(zen)return;follow=false;zoom(Math.exp(Math.max(-240,Math.min(240,e.deltaY*(e.deltaMode==1?33:1)))*.0018),e.clientX,e.clientY)},{passive:false});
 $('zin').onclick=()=>zoom(1/1.6);$('zout').onclick=()=>zoom(1.6);$('zreset').onclick=resetZoom;
 function full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
-canvas.ondblclick=e=>zen||zoom(.4,e.clientX,e.clientY);canvas.oncontextmenu=e=>e.preventDefault();
+canvas.ondblclick=e=>{if(zen)return;follow=false;zoom(.4,e.clientX,e.clientY)};canvas.oncontextmenu=e=>e.preventDefault();
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName=='SELECT')return;const key=e.key.length==1?e.key.toLowerCase():e.key;if(document.body.classList.contains('intro')){if(key=='Escape'&&$('wait').hidden)endIntro(false);return}if(!zen&&(key=='h'||key=='?')){toggleHelp();return}if(help.open)return;if(key=='m'){zen?endZen():startZen();return}if(zen){if(key=='Escape')endZen();else if(key=='t')$('zmusic').click();else if(key=='f')full();else if(key=='k')mapOn=!mapOn;return}if(key>='1'&&key<=String(VIEWS.length))setView(+key-1);else if(key=='f')full();else if(key=='n')$('topicsbtn').click();else if(key=='l'){showTopics(true);$('landpick').focus()}else if(key=='p')$('palette').click();else if(key=='s'&&!$('lang').hidden)$('lang').click();else if(key=='k'&&hasMap(to))$('map').click();else if(key=='+'||key=='=')zoom(1/1.6);else if(key=='-')zoom(1.6);else if(key=='0')resetZoom();else if(key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();setPlay(!playing)}
  else if(key=='Escape'&&!$('card').hidden)closeCard();else if(key=='Escape'&&!$('topics').hidden&&play==0)showTopics(false);else if(key=='Escape'&&land&&play==0){setLand(null);showTopics(false)}else if(key=='Escape'){playing=false;play=0;now=0;syncSound();ui()}else if(e.target==$('bar')&&/^Arrow/.test(key)){e.preventDefault();seek((Math.floor(now*96)+(/Right|Up/.test(key)?1:-1)+.01)/96)}});
 for(const t of['pointermove','pointerdown','keydown','wheel'])addEventListener(t,()=>{lastInput=performance.now();document.body.classList.remove('still')},{passive:true});
@@ -652,10 +653,16 @@ function startMusic(){audio();ac.resume();if(music)return;const g=ac.createGain(
 function stopMusic(){if(!music)return;const{m,g,timer}=music;music=null;clearInterval(timer);g.gain.cancelScheduledValues(ac.currentTime);g.gain.setTargetAtTime(0,ac.currentTime,.7);setTimeout(()=>{m.stop();g.disconnect()},5000)}
 
 // ---- Zeichnen
+// Rückt das Bild so weit zur Seite, dass die offene Karte den Punkt nicht verdeckt; off und want in Bildpunkten.
+// Wer selbst dreht oder zoomt, behält das Bild, wie es ist (follow)
+const off={x:0,y:0},want={x:0,y:0};let follow=true;
+function clearCard(q){const c=$('card').getBoundingClientRect(),f=document.querySelector('footer').getBoundingClientRect(),side=c.left>innerWidth*.35,v=$('views'),
+ top=side?30:(getComputedStyle(v).visibility=='hidden'?document.querySelector('header'):v).getBoundingClientRect().bottom+20,right=side?c.left-24:innerWidth-24,bottom=side?f.top-16:c.top-20;
+ const fitIn=(p,a,b)=>a>b?(a+b)/2:clamp(p,a,b),x=q[0]-off.x,y=q[1]-off.y;if(x<0||y<0||x>innerWidth||y>innerHeight)return;want.x=fitIn(x,24,right)-x;want.y=fitIn(y,top,bottom)-y}
 function matrix(){const cp=Math.cos(cam.pitch),z=[Math.sin(cam.yaw)*cp,Math.sin(cam.pitch),Math.cos(cam.yaw)*cp],eye=z.map((v,i)=>v*cam.dist+[cam.tx,cam.ty,cam.tz][i]);
  const x=[Math.cos(cam.yaw),0,-Math.sin(cam.yaw)],y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
  const tf=Math.tan(cam.fov*Math.PI/360),f=1/tf,a=W/H,n=.01,r=50,d=v=>-(v[0]*eye[0]+v[1]*eye[1]+v[2]*eye[2]),A=(r+n)/(n-r),B=2*r*n/(n-r);
- const m=new Float32Array(16);for(let i=0;i<3;i++){m[i*4]=x[i]*f/a;m[i*4+1]=y[i]*f-z[i]*.09;m[i*4+2]=z[i]*A;m[i*4+3]=-z[i]}m[12]=d(x)*f/a;m[13]=d(y)*f-d(z)*.09;m[14]=d(z)*A+B;m[15]=-d(z);return{m,eye,tf}}
+ const sx=2*off.x/innerWidth,sy=.09-2*off.y/innerHeight,m=new Float32Array(16);for(let i=0;i<3;i++){m[i*4]=x[i]*f/a-z[i]*sx;m[i*4+1]=y[i]*f-z[i]*sy;m[i*4+2]=z[i]*A;m[i*4+3]=-z[i]}m[12]=d(x)*f/a-d(z)*sx;m[13]=d(y)*f-d(z)*sy;m[14]=d(z)*A+B;m[15]=-d(z);return{m,eye,tf}}
 function quad(P,dst,src){gl.useProgram(P.p);gl.bindFramebuffer(gl.FRAMEBUFFER,dst?dst.f:null);gl.viewport(0,0,dst?dst.w:W,dst?dst.h:H);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform1i(P.u.uT,0);if(P.u.uPx)gl.uniform2f(P.u.uPx,1/src.w,1/src.h)}
 let last=performance.now(),lastBase=base();cam.dist=goal.dist=lastBase; // im Hochformat weiter weg, damit alles ins Bild passt
 function frame(ts){const dt=Math.min(.05,Math.max(0,(ts-last)/1000));last=ts;clock+=dt;resize();const v=VIEWS[to];
@@ -666,6 +673,7 @@ function frame(ts){const dt=Math.min(.05,Math.max(0,(ts-last)/1000));last=ts;clo
  const k=1-Math.exp(-dt*(mix<1?2.4:9));if(zen)zenStep(dt);else for(const q in cam)cam[q]+=(goal[q]-cam[q])*k;
  if(playing){now+=dt/(96*STEP);play=Math.min(1,play+dt*1.5);const i=Math.floor(now*96);if(now>=day.src.end){now=1;setPlay(false)}else if(i!=lastStep){lastStep=i;step(i);stat()}drawBar()}
  else if(now>=1&&play>0){play=Math.max(0,play-dt*.6);if(play==0){now=0}ui()}
+ if(!found.length)want.x=want.y=0;for(const q in off)off[q]+=(want[q]-off[q])*(1-Math.exp(-dt*5));
  landK+=((land&&!zen?1:0)-landK)*(1-Math.exp(-dt*5));
  const M=matrix(),t0=targets[0];gl.bindFramebuffer(gl.FRAMEBUFFER,t0.f);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
  for(const[P,vao]of[[PP,day.vao],[PA,day.avao]]){const u=P.u;gl.useProgram(P.p);gl.bindVertexArray(vao);gl.uniformMatrix4fv(u.uVP,false,M.m);gl.uniform3fv(u.uEye,M.eye);gl.uniform1i(u.uA,from);gl.uniform1i(u.uB,to);gl.uniform1f(u.uMix,mix);gl.uniform1f(u.uTurn,turn);gl.uniform1f(u.uNow,now);gl.uniform1f(u.uPlay,play);gl.uniform1f(u.uNear,zen?zen.k:0);gl.uniform3fv(u.uScale,scale());
@@ -676,7 +684,7 @@ function frame(ts){const dt=Math.min(.05,Math.max(0,(ts-last)/1000));last=ts;clo
  gl.enable(gl.BLEND);for(let i=targets.length-1;i>1;i--){quad(PU,targets[i-1],targets[i]);gl.uniform1f(PU.u.uK,.8);gl.drawArrays(gl.TRIANGLES,0,3)}
  gl.disable(gl.BLEND);quad(PO,null,t0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,targets[1].t);gl.uniform1i(PO.u.uL,1);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,pal);gl.uniform1i(PO.u.uP,2);gl.uniform1f(PO.u.uExp,cam.exp*94422/day.n**1);gl.uniform1f(PO.u.uTime,reduced?0:clock);gl.uniform2f(PO.u.uRes,W,H);gl.drawArrays(gl.TRIANGLES,0,3);
  [...$('labels').children].forEach((el,i)=>{const p=[...VIEWS[to].labels[i][1],1],m=M.m,c=[0,1,3].map(r=>m[r]*p[0]+m[4+r]*p[1]+m[8+r]*p[2]+m[12+r]);el.style.opacity=c[2]>0&&mix>.8?.95:0;el.style.transform=`translate(${(c[0]/c[2]*.5+.5)*innerWidth}px,${(.5-c[1]/c[2]*.5)*innerHeight}px) translate(-50%,-50%)`});
- {let o=0;if(found.length&&mix>=1){const p=place(to,found[at]),q=project(p,M.m);if(q[2]>.01&&!hidden(p,M.eye)){o=1;$('mark').style.transform=`translate(${q[0]}px,${q[1]}px)`}}$('mark').style.opacity=o}
+ {let o=0;if(found.length&&mix>=1){const p=place(to,found[at]),q=project(p,M.m);if(q[2]>.01&&!hidden(p,M.eye)){o=1;if(follow)clearCard(q);$('mark').style.transform=`translate(${q[0]}px,${q[1]}px)`}}$('mark').style.opacity=o}
  if(playing&&ts-lastInput>6000)document.body.classList.add('still');
  requestAnimationFrame(frame)}
 window.__ws={zoom,rotate,resetZoom,goal,cam,matrix,setView,seek,setPlay,get state(){return{to,mix,now,play,playing}}};
