@@ -2,6 +2,7 @@
 
 import io
 import os
+import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
@@ -74,10 +75,14 @@ def _download(url: str) -> pd.DataFrame | None | bool:
     return False
 
 
+def _complete_from(day: date) -> float:
+    """Zeitpunkt, ab dem der Tag (UTC) samt Nachzüglern vorbei ist."""
+    return (datetime(day.year, day.month, day.day, tzinfo=timezone.utc) + timedelta(days=1, hours=1)).timestamp()
+
+
 def _finished(cache: Path, day: date) -> bool:
-    """Wurde der Zwischenspeicher erst geschrieben, als der Tag (UTC) samt Nachzüglern vorbei war?"""
-    end = datetime(day.year, day.month, day.day, tzinfo=timezone.utc) + timedelta(days=1, hours=1)
-    return cache.stat().st_mtime >= end.timestamp()
+    """Wurde der Zwischenspeicher erst geschrieben, als der Tag vorbei war?"""
+    return cache.stat().st_mtime >= _complete_from(day)
 
 
 def load_day(day: date, translated: bool = False) -> pd.DataFrame:
@@ -134,7 +139,9 @@ def _load(day: date, kind: str, suffix: str) -> pd.DataFrame:
     part = cache.with_suffix(f".{os.getpid()}.tmp")
     df.to_parquet(part)
     if failed:
-        os.utime(part, (0, 0))  # gilt damit als unvollständig
+        # Gilt damit als unvollständig. Nicht einfach 0: Der Workflow löscht alte Dateien nach diesem Datum
+        stamp = min(time.time(), _complete_from(day) - 1)
+        os.utime(part, (stamp, stamp))
     part.replace(cache)
     return df
 

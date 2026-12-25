@@ -409,7 +409,7 @@ function setPlay(p){if(p&&now>=day.src.end)now=0;playing=p;lastStep=-1;syncSound
 
 // ---- Bedienung
 VIEWS.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v.name;b.title='Taste '+(i+1);b.onclick=()=>setView(i);$('views').append(b)});
-DATA.days.forEach(d=>{const b=document.createElement('button'),[y,m,t]=d.date.split('-');b.textContent=`${+t}. ${MONTHS[m-1]} ${y}`;b.onclick=()=>{if(d!=day.src)closeCard();day=d.variants[lang];lastStep=-1;ui()};$('days').lastElementChild.before(b)});
+DATA.days.forEach(d=>{const b=document.createElement('button'),[y,m,t]=d.date.split('-');b.textContent=`${+t}. ${MONTHS[m-1]} ${y}`;b.onclick=()=>{if(d!=day.src)closeCard();day=d.variants[lang];dropLand();lastStep=-1;ui()};$('days').lastElementChild.before(b)});
 if(DATA.online){$('legal').hidden=false;document.body.classList.add('online')}
 // ---- Themen des Tages
 let topicOpen=false,land=null,landId=0,landK=0; // land: Ländercode; landId: seine Nummer an den Punkten; landK: Stärke der Hervorhebung
@@ -422,6 +422,8 @@ function landSelect(s,first){if(!LANDS)return;const o=(t,v)=>{const e=el('option
 function setLand(c,fly=true){if(c&&!landInfo(c))c=null;const had=land;land=c;topicOpen=false;
  if(c){landId=LANDS.codes.indexOf(c)+1;if(fly){const i=landInfo(c);turnTo(i.lon*PI/180,i.lat*PI/180,i.far)}}else if(had&&fly)resetZoom();
  cleanUrl();ui();showTopics(true)}
+// Nach einem Wechsel von Tag oder Quellen: Länder mit zu wenigen Meldungen haben dort keine Angaben
+function dropLand(){if(land&&!landInfo(land)){land=null;cleanUrl()}}
 function showTopics(on){$('topics').hidden=!on;$('topicsbtn').setAttribute('aria-expanded',on);document.body.classList.toggle('list',on);if(on&&!$('card').hidden)closeCard()}
 function fillTopics(){const x=el('button','×'),ol=el('ol'),box=$('topics');x.id='topicsclose';x.setAttribute('aria-label','Themen schließen');x.onclick=()=>{showTopics(false);$('topicsbtn').focus()};
  const c=land&&landInfo(land),list=c?c.topics:day.topics,pickLand=el('select');pickLand.id='landpick';pickLand.setAttribute('aria-label','Land wählen');pickLand.hidden=true;landSelect(pickLand,'Ganze Welt');pickLand.onchange=()=>{setLand(pickLand.value||null);$('landpick').focus()};
@@ -437,7 +439,7 @@ function turnTo(lon,lat,far){if(playing||play>0){playing=false;play=0;now=0;sync
  goal.tx=goal.ty=goal.tz=0;goal.yaw=near(lon);goal.pitch=clamp(lat,-1.4,1.4);goal.dist=base()*far;goal.fov=VIEWS[0].fov}
 // Zum Ereignis drehen und die Karte öffnen
 function flyTo(i){turnTo(day.f[i*6]*PI,day.f[i*6+1]*PI/2,.5);found=[i];at=0;topicOpen=true;ui();card()}
-$('topicsbtn').onclick=()=>showTopics($('topics').hidden);
+$('topicsbtn').onclick=()=>showTopics($('topics').hidden||!$('card').hidden); // eine offene Karte verdeckt die Liste
 // ---- Einstieg
 const wide=matchMedia('(min-width:1100px) and (min-height:640px)').matches;
 function endIntro(tour){if(!document.body.classList.contains('intro'))return;document.body.classList.remove('intro');document.activeElement?.blur();if(tour)setPlay(true);else if(wide)showTopics(true)}
@@ -472,7 +474,7 @@ $('helpbtn').onclick=$('helpclose').onclick=toggleHelp;
 $('play').onclick=()=>setPlay(!playing);
 $('sound').onclick=()=>{audio();soundOn=!soundOn;$('sound').textContent=soundOn?'Klang an':'Klang aus';$('sound').setAttribute('aria-pressed',soundOn);if(soundOn&&!playing)setPlay(true);syncSound()};
 $('lang').hidden=DATA.days[0].variants.length<2;
-$('lang').onclick=()=>{lang=1-lang;day=day.src.variants[lang];if(land&&!landInfo(land)){land=null;cleanUrl()}found=found.filter(i=>i<day.n);at=Math.min(at,Math.max(0,found.length-1));lastStep=-1;ui();if(!$('card').hidden)found.length?card():closeCard()};
+$('lang').onclick=()=>{lang=1-lang;day=day.src.variants[lang];dropLand();found=found.filter(i=>i<day.n);at=Math.min(at,Math.max(0,found.length-1));lastStep=-1;ui();if(!$('card').hidden)found.length?card():closeCard()};
 $('map').onclick=()=>{mapOn=!mapOn;ui();if(mapOn)loadExtra().catch(()=>{mapOn=false;ui()})};
 $('scale').onclick=()=>{relative=!relative;ui()};
 // Palette und Land stehen in der Adresse: So bleiben sie beim Neuladen und im Lesezeichen erhalten, ohne etwas zu speichern

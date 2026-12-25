@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from contextlib import redirect_stdout
@@ -112,6 +113,17 @@ class Laden(WithData):
         self.load(day)
         self.assertNotIn(first, self.asked)
 
+    def test_unvollstaendiger_laufender_tag_bleibt_im_zwischenspeicher(self):
+        day = datetime.now(timezone.utc).date()
+        first = f"{day:%Y%m%d}000000"
+        self.files[first] = answer(lines=[line(1, first, "u")])
+        with mock.patch.object(fetch, "_download", side_effect=lambda u, real=fetch._download: real(u) if first in u else False), \
+                mock.patch.object(fetch, "_file_urls", return_value=fetch._file_urls(day)[:1] * 2 + [f"x/{first[:8]}000001"]):
+            self.load(day)
+        cache = next(self.dir.glob("events_*.parquet"))
+        self.assertLess(time.time() - cache.stat().st_mtime, 86400)  # sonst löscht ihn der Workflow
+        self.assertFalse(fetch._finished(cache, day))
+
     def test_uebersetzte_meldungen(self):
         s = "20260115000000"
         self.files = {s: answer(lines=[line(1, s, "u")]), s + "t": answer(lines=[line(2, s, "v")])}
@@ -142,6 +154,9 @@ class Themen(WithData):
         self.assertEqual(found[0]["media"], 8)
         self.assertIn("vulkan", df.url[found[0]["event"]])
         self.assertEqual(found[0]["place"], {"de": "Berlin, Deutschland", "en": "Berlin, Germany"})
+
+    def test_kaputte_adresse_bricht_nichts_ab(self):
+        self.assertEqual((themen._slug("http://[kaputt/a-b-c-d-e"), themen._domain("http://[kaputt/a-b-c-d-e")), ("", ""))
 
     def test_zu_wenige_medien(self):
         self.assertEqual(themen.topics(self.table(themen.MIN_MEDIA - 1)), [])
@@ -251,6 +266,24 @@ class Seite(WithData):
         self.assertGreaterEqual(ev["t"][1] / 65535, 95 / 96)
         self.assertEqual(d["end"], 1)
         self.assertEqual(sum(d["variants"][1]["count"]), 3)
+
+    def test_punkte_bleiben_in_ihrer_viertelstunde(self):
+        class Rand:  # Zufallszahlen an den äußersten Rändern
+            def __init__(self, value):
+                self.value = value
+
+            def random(self, n):
+                return np.full(n, self.value)
+
+            def normal(self, _mean, _sd, shape):
+                return np.zeros(shape)
+
+        stamps = [f"20260115{h:02d}{m:02d}00" for h in range(24) for m in (0, 15, 30, 45)]
+        self.files = {s: answer(lines=[line(i, s, "u")]) for i, s in enumerate(stamps)}
+        df = self.load()
+        for value in (0, 1 - 1e-12):
+            ev = np.frombuffer(web.pack_events(df, Rand(value)), web.EVENT)
+            self.assertEqual(np.floor((ev["t"] / 65535).astype(np.float32) * 96).tolist(), list(range(96)))
 
     def test_kurz_nach_mitternacht_kommt_der_vortag(self):
         with redirect_stdout(io.StringIO()):

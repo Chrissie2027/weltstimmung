@@ -8,7 +8,7 @@ import re
 from collections import Counter, defaultdict
 from functools import lru_cache
 from itertools import combinations
-from urllib.parse import unquote, urlsplit
+from urllib.parse import SplitResult, unquote, urlsplit
 
 import numpy as np
 import pandas as pd
@@ -49,10 +49,18 @@ SMALL = set("""a an the of in on at to for from by with and or as is are be s t 
 de la el los las del en y por para con que un una se su al le les des du et dans pour der die das und im von zu""".split()) - {"who"}
 
 
+def _split(url: str) -> SplitResult:
+    """Wie urlsplit; eine unlesbare Adresse zählt als leer, statt den ganzen Lauf abzubrechen."""
+    try:
+        return urlsplit(url)
+    except ValueError:
+        return SplitResult("", "", "", "", "")
+
+
 @lru_cache(maxsize=None)
 def _slug(url: str) -> str:
     """Der Teil der Adresse mit der Überschrift: das Stück mit den meisten durch Striche getrennten Wörtern."""
-    parts = [re.sub(r"\.\w{2,5}$", "", p) for p in unquote(urlsplit(url).path).split("/")]
+    parts = [re.sub(r"\.\w{2,5}$", "", p) for p in unquote(_split(url).path).split("/")]
     words = [[w for w in re.split(r"[-_+. ]+", p) if re.fullmatch(r"[^\W\d_]+|\d{1,4}", w)] for p in parts]
     best = max(words, key=len, default=[])
     return " ".join(best).lower() if len(best) >= 4 else ""
@@ -60,7 +68,7 @@ def _slug(url: str) -> str:
 
 @lru_cache(maxsize=None)
 def _domain(url: str) -> str:
-    host = (urlsplit(url).hostname or "").split(".")
+    host = (_split(url).hostname or "").split(".")
     n = 3 if len(host) > 2 and len(host[-1]) == 2 and len(host[-2]) <= 3 else 2
     return ".".join(host[-n:])
 

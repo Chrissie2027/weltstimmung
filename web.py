@@ -109,8 +109,9 @@ def pack_events(df: pd.DataFrame, rng: np.random.Generator) -> bytes:
     out = np.zeros(n, EVENT)
     out["lon"] = np.round(lon / 180 * 32767)
     out["lat"] = np.round(lat / 90 * 32767)
-    # Meldungen kommen in 15-Minuten-Paketen; innerhalb des Pakets zufällig verteilen
-    out["t"] = np.floor((df.minute.to_numpy() + rng.random(n) * 15) / 1440 * 65535)
+    # Meldungen kommen in 15-Minuten-Paketen; innerhalb des Pakets zufällig verteilen. Etwas Abstand zu den Rändern,
+    # sonst rutscht ein Punkt beim Runden in die vorige Viertelstunde
+    out["t"] = np.floor((df.minute.to_numpy() + 0.1 + rng.random(n) * 14.8) / 1440 * 65535)
     out["tone"] = np.round(np.clip(df.tone.to_numpy(), -100, 100) / 100 * 32767)
     out["gold"] = np.round(df.goldstein.fillna(0).to_numpy() / 10 * 127)
     out["echo"] = np.round(_echo(df.mentions) * 255)
