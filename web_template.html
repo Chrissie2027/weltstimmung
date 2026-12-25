@@ -105,6 +105,13 @@ header,#views,#text,footer{transition:opacity .5s}
 @media(max-width:900px){#legal{left:18px}body.online footer{bottom:28px}}
 @media(max-width:900px){#topicsbtn.land{max-width:100px}#tools .other{position:absolute;right:0;top:0;padding:4px 0}}
 @media(max-width:370px){h1{font-size:20px;letter-spacing:.14em}}
+@media(max-width:900px) and (min-height:521px){
+footer>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 22px}footer{gap:4px}#bar{height:44px}
+footer>div:last-child{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 18px}#vals,#ramp,#ramp+.row{flex:0 0 100%}#ramp{margin:2px 0}footer .row{gap:0 20px}footer .row button{padding:4px 0}#stat{gap:16px}
+#card,#topics{bottom:calc(var(--foot,250px) + 8px);max-height:calc(100dvh - var(--foot,250px) - var(--head,214px) - 16px)}
+#card{max-height:min(45dvh,calc(100dvh - var(--foot,250px) - var(--head,214px) - 16px))}
+body.info #zoom,body.list #zoom{visibility:hidden}}
+@media(max-width:900px) and (min-height:521px) and (max-height:740px){body.list:not(.info) #views{visibility:hidden}body.list footer>div:last-child,body.info footer>div:last-child{display:none}#topics{max-height:calc(100dvh - var(--foot,250px) - var(--top,148px) - 16px)}}
 @media(max-height:520px) and (orientation:landscape){
 header{left:18px;right:18px;top:8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 18px}
 header h1{font-size:18px;letter-spacing:.18em}header .tagline,#text{display:none}
@@ -433,6 +440,9 @@ function setPlay(p){if(p&&now>=day.src.end)now=0;playing=p;lastStep=-1;syncSound
 VIEWS.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v.name;b.title='Taste '+(i+1);b.onclick=()=>setView(i);$('views').append(b)});
 DATA.days.forEach(d=>{const b=document.createElement('button'),[y,m,t]=d.date.split('-');b.textContent=`${+t}. ${MONTHS[m-1]} ${y}`;b.onclick=()=>{if(d!=day.src)closeCard();day=d.variants[lang];dropLand();lastStep=-1;ui()};$('days').lastElementChild.before(b)});
 if(DATA.online){$('legal').hidden=false;document.body.classList.add('online')}
+// Im Hochformat liegen Liste und Karte genau zwischen Menü und Zeitleiste, egal wie die Texte umbrechen
+{const root=document.documentElement.style,measure=()=>{root.setProperty('--foot',innerHeight-document.querySelector('footer').getBoundingClientRect().top+'px');root.setProperty('--head',$('views').getBoundingClientRect().bottom+'px');root.setProperty('--top',document.querySelector('header').getBoundingClientRect().bottom+'px')};
+const o=new ResizeObserver(measure);o.observe(document.querySelector('footer'));o.observe($('views'));o.observe(document.querySelector('header'));addEventListener('resize',measure)}
 // ---- Themen des Tages
 let topicOpen=false,land=null,landId=0,landK=0; // land: Ländercode; landId: seine Nummer an den Punkten; landK: Stärke der Hervorhebung
 const EN=document.documentElement.lang=='en'?1:0;
