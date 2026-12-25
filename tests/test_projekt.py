@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import cameo
 import englisch
 import fetch
+import impulse
 import laender
 import themen
 import ueberschriften
@@ -232,6 +233,22 @@ class Ueberschriften(unittest.TestCase):
                 ueberschriften.improve(found)
                 self.assertEqual(sorted(asked), sorted(expected))
                 self.assertEqual(found, [{"event": 2, "title": "Vulkan auf Island bricht aus"}, {"event": 3, "title": "Katze Gerettet"}])
+
+
+class Impulse(unittest.TestCase):
+    def test_jeden_tag_eine_andere_frage(self):
+        n = len(impulse.QUESTIONS)
+        days = [impulse.impulse(DAY + timedelta(days=i)) for i in range(n + 1)]
+        for lang in ("de", "en"):
+            self.assertEqual(len({d[lang][0] for d in days}), n)  # erst nach allen anderen kommt eine Frage wieder
+            for a, b in zip(days, days[1:]):
+                self.assertNotEqual(a[lang][1], b[lang][1])  # an zwei Tagen hintereinander nie dieselbe Quelle
+
+    def test_fragen_sind_kurz_und_enden_mit_fragezeichen(self):
+        for _, german, english in impulse.QUESTIONS:
+            for text in (german, english):
+                self.assertTrue(text.endswith("?") and len(text) <= 140, text)
+        self.assertEqual({q[0] for q in impulse.QUESTIONS}, set(impulse.SOURCES))
 
 
 class Englisch(unittest.TestCase):

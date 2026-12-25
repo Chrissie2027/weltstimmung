@@ -20,6 +20,7 @@ import requests
 from cameo import KINDS_EN, label
 from englisch import translate
 from fetch import DATA_DIR, load_day
+from impulse import impulse
 from laender import NAMES, NAMES_EN, SAME, slug
 from palette import ABSOLUTE, STOPS, STOPS_CVD, relative_scale
 from themen import countries, mood, topics
@@ -193,7 +194,7 @@ def build_day(day: date, arcs: int, translated: bool) -> dict:
     print(f"  {day}: " + " + ".join(f"{len(p)}" for p in parts) + " Ereignisse")
     variants = [english, df] if translated else [english]
     return {
-        "date": day.isoformat(), "end": _end(day, df), "events": _b64(events), "details": _b64(pack_details(df)),
+        "date": day.isoformat(), "end": _end(day, df), "impulse": impulse(day), "events": _b64(events), "details": _b64(pack_details(df)),
         "lands": [countries(v) for v in variants],
         "variants": [_variant(v, arcs) for v in variants],
     }
@@ -208,7 +209,7 @@ def all_topics(days: list[dict]) -> list[dict]:
 
 def write_page(path: Path, template: str, data: dict, lang: str, other: str) -> None:
     """Eine Sprachfassung schreiben; other ist der Verweis auf die andere."""
-    days = [d | {"variants": [v | {"mood": v["mood"][lang], "topics": [t | {"place": t["place"][lang]} for t in v["topics"]]}
+    days = [d | {"impulse": d["impulse"][lang], "variants": [v | {"mood": v["mood"][lang], "topics": [t | {"place": t["place"][lang]} for t in v["topics"]]}
                               for v in d["variants"]]} for d in data["days"]]
     data = data | {"days": days, "other": other}
     if data["online"]:

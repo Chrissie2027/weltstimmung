@@ -14,6 +14,8 @@ TEXTS = {
     "Jeder Lichtpunkt ist ein Ereignis aus den Nachrichten eines Tages. Die Farbe zeigt, ob negativ oder positiv darüber berichtet wird.":
         "Every point of light is an event from one day’s news. Its colour shows whether the coverage is negative or positive.",
     "Die Nachrichten des Tages werden geladen …": "Loading the day’s news …",
+    ">Impuls des Tages<": ">Question of the day<",
+    "'Angeregt von: '": "'Inspired by: '",
     ">Tag erleben<": ">Watch the day<",
     ">Selbst erkunden<": ">Explore freely<",
     "Diese Seite braucht JavaScript.": "This page needs JavaScript.",

@@ -61,6 +61,7 @@ def check_page(site: Path, lang: str) -> dict:
     check(len(details["mentions"]) == n and len(details["url"]["i"]) == n, "Kartentexte passen nicht zu den Ereignissen")
     stand = json.loads((folder / data["stand"]).read_text(encoding="utf-8"))
     check(stand == {k: day[k] for k in ("date", "end")}, "stand.json passt nicht zur Seite")
+    check(len(day["impulse"]) == 2 and all(day["impulse"]), "Impuls des Tages fehlt")
     check(0 < day["end"] <= 1, "Uhrzeit des Datenstands ist ungültig")
     for v in day["variants"]:
         check(sum(v["count"]) == v["n"], "Zeitleiste passt nicht zu den Ereignissen")

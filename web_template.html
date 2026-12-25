@@ -71,9 +71,13 @@ select{font:inherit;color:var(--ink);background:#090a18;border:1px solid #4a4d69
 #topicsbtn.land{color:#ffd680;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
 #card .more{color:#ffd680;padding:4px 0 8px}
 #topicsclose{position:absolute;right:12px;top:8px;font-size:20px}
-#start{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(ellipse at center,#040510e6 0,#040510a6 45%,#04051033 80%);transition:opacity .8s,visibility .8s}
+#start{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;gap:18px;padding:24px;text-align:center;background:radial-gradient(ellipse at center,#040510e6 0,#040510a6 45%,#04051033 80%);transition:opacity .8s,visibility .8s}
 #start h1{font-size:clamp(26px,6vw,44px)}
 #start p{margin:0;max-width:46ch;font-size:17px;line-height:1.6;text-shadow:0 0 8px #040510}
+#impulse{margin:4px 0;padding:14px 0;max-width:min(100%,620px);border:solid #ffd68066;border-width:1px 0;text-shadow:0 0 8px #040510}
+#impulse figcaption{color:#ffd680;font-size:14px}
+#impulse blockquote{margin:4px 0 6px;font:300 clamp(19px,3.4vw,25px)/1.35 var(--serif);color:#fff;text-wrap:balance}
+#impulse small{color:#b6b8cc;font-size:13px}
 #start .d{color:#b6b8cc;font-size:15px}
 #start .go{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;min-height:46px;margin-top:8px}
 #start .go button{padding:11px 22px;border:1px solid #4a4d69;color:#fff;font-size:16px;background:#090a18cc}
@@ -81,6 +85,9 @@ select{font:inherit;color:var(--ink);background:#090a18;border:1px solid #4a4d69
 #start #gotour{background:#ffd680;border-color:#ffd680;color:#15120a}
 #start .go button:hover{border-color:#fff}#start #gotour:hover{background:#ffe3a6}
 #wait{color:#b6b8cc;font-size:15px;align-self:center;animation:puls 1.6s ease-in-out infinite alternate}
+#start>*{flex:none}
+@media(max-height:780px){#start{gap:12px;padding:16px 24px}#start #startmood{display:none}#impulse{padding:10px 0}}
+@media(max-height:480px){#start{gap:7px;padding:8px 24px}#start h1{font-size:24px}#start .tagline{font-size:15px;margin-top:-8px}#start p{font-size:14px;line-height:1.4;max-width:80ch}#impulse{margin:0;padding:6px 0}#impulse blockquote{font-size:19px;margin:2px 0}#start .go{margin-top:0}#start .go button{padding:8px 20px}}
 @keyframes puls{from{opacity:.45}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#wait{animation:none}}
 body.intro header,body.intro #views,body.intro #text,body.intro footer,body.intro #zoom,body.intro #labels,body.intro #topics,body.intro #legal{visibility:hidden;opacity:0}
@@ -122,6 +129,7 @@ header,#views,#text,footer{transition:opacity .5s}
 <h1>Weltstimmung</h1><p class="tagline" lang="en">The Murmuring Globe</p>
 <p>Jeder Lichtpunkt ist ein Ereignis aus den Nachrichten eines Tages. Die Farbe zeigt, ob negativ oder positiv darüber berichtet wird.</p>
 <p class="d" id="startmood"></p>
+<figure id="impulse"><figcaption>Impuls des Tages</figcaption><blockquote></blockquote><small></small></figure>
 <div class="go"><span id="wait" role="status">Die Nachrichten des Tages werden geladen …</span><button id="gotour" hidden>Tag erleben</button><button id="golook" hidden>Selbst erkunden</button></div>
 <select id="landstart" aria-label="Land wählen" hidden></select>
 <p><a class="other" lang="en" hreflang="en" href="en/">English</a></p>
@@ -441,6 +449,7 @@ function turnTo(lon,lat,far){if(playing||play>0){playing=false;play=0;now=0;sync
 function flyTo(i){turnTo(day.f[i*6]*PI,day.f[i*6+1]*PI/2,.5);found=[i];at=0;topicOpen=true;ui();card()}
 $('topicsbtn').onclick=()=>showTopics($('topics').hidden||!$('card').hidden); // eine offene Karte verdeckt die Liste
 // ---- Einstieg
+{const[q,by]=DATA.days[0].impulse;$('impulse').querySelector('blockquote').textContent=q;$('impulse').querySelector('small').textContent='Angeregt von: '+by}
 const wide=matchMedia('(min-width:1100px) and (min-height:640px)').matches;
 function endIntro(tour){if(!document.body.classList.contains('intro'))return;document.body.classList.remove('intro');document.activeElement?.blur();if(tour)setPlay(true);else if(wide)showTopics(true)}
 function ready(){$('startmood').textContent=day.mood;$('wait').hidden=true;$('gotour').hidden=$('golook').hidden=false;$('gotour').focus({preventScroll:true});setTimeout(()=>loadExtra().then(()=>{landSelect($('landstart'),'Oder ein Land wählen …');ui();landFromUrl()}).catch(()=>{}),300);resume()}

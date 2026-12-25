@@ -38,6 +38,8 @@ fließen zwischen fünf Formen um: Globus, Innenhimmel, Gezeiten, Schallplatte, 
 sechs Minuten abspielen, auf Wunsch mit Klang (Tonhöhe = Tonalität, verstimmt = Konflikt, rein = Kooperation).
 
 - **Einstieg:** erklärt in einem Satz, was man sieht, und dient beim Laden zugleich als Ladeanzeige.
+- **Impuls des Tages:** jeden Tag (UTC) eine andere philosophische Frage im Einstieg, dazu die Quelle der Anregung. Die Fragen stehen auf Deutsch
+  und Englisch in `impulse.py` und wiederholen sich erst, wenn alle an der Reihe waren.
 - **Themen des Tages** (Knopf oder Taste N): worüber besonders viele Medien mit eigenen Texten berichten. `themen.py` gruppiert die
   Artikel nach gemeinsamen Wörtern in ihren Adressen; gleichlautende Texte zählen einmal. `ueberschriften.py` holt dazu
   die Originalüberschrift des verlinkten Artikels (einmal je Artikel, höchstens eine Minute je Lauf, gemerkt in `data/`);
