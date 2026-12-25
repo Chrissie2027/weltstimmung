@@ -12,7 +12,7 @@ Jedes Ereignis wird zu einem Lichtpunkt an seinem Ort:
   Standardmäßig *relativ zum Tag*: Gold = Median des Tages, die Enden = 8. bzw. 92. Perzentil.
   Auf der Seite umschaltbar auf eine feste Skala (−10 … 0 … +7), mit der man Tage direkt vergleichen kann.
   Eine zweite Palette (Blau → Weiß → Orange) ist auch bei Farbsehschwäche gut unterscheidbar, direkt aufrufbar mit `?palette=blau-orange`.
-- **Größe/Helligkeit** = Medienecho (Anzahl der Erwähnungen)
+- **Größe/Helligkeit** = Medienecho (Anzahl der Erwähnungen, gedämpft; Einzelheiten in der Anleitung der Seite unter „Gewichtung“)
 - **Form** = Goldstein-Skala: Konflikt als Stern mit Strahlen, Kooperation als weiches Glühen
 - **Lichtbögen** = Verbindungen zwischen den Orten der beiden Akteure eines Ereignisses (z. B. Washington ↔ Peking).
   Farbe = Tonalität, Helligkeit = Medienecho.

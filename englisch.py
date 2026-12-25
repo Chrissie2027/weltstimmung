@@ -62,7 +62,8 @@ TEXTS = {
     '<span id="midcolor">Gold</span> ist der mittlere Wert des Tages, die Enden sind die besonders negativen und besonders positiven Berichte. Um Tage miteinander zu vergleichen, schalte unten rechts auf die <em>feste Skala</em> um. Wo sich viele Punkte überlagern, siehst du die Farbe ihres Durchschnitts.':
         '<span id="midcolor">Gold</span> is the day’s middle value, the ends are the most negative and most positive reports. To compare different days, switch to the <em>fixed scale</em> at the bottom right. Where many points overlap, you see the colour of their average.',
     "Größe und Helligkeit: das Medienecho": "Size and brightness: media attention",
-    "Je öfter ein Ereignis erwähnt wurde, desto größer und heller leuchtet es.": "The more often an event was mentioned, the larger and brighter it glows.",
+    "Je öfter ein Ereignis erwähnt wurde, desto größer und heller leuchtet es. Genaueres steht unter „Gewichtung“.":
+        "The more often an event was mentioned, the larger and brighter it glows. See “Weighting” for details.",
     "Form: Konflikt oder Kooperation": "Shape: conflict or cooperation",
     "Konflikt: Stern mit Strahlen": "Conflict: star with rays",
     "Kooperation: weiches Glühen": "Cooperation: soft glow",
@@ -90,7 +91,7 @@ TEXTS = {
         "<dt>Tone</dt><dd>Below zero, negative words prevail; above zero, positive ones.</dd>",
     "<dt>Wirkung</dt><dd>Von −10 (schwerer Konflikt) bis +10 (enge Kooperation). Der Wert hängt an der Art des Ereignisses, nicht am Einzelfall.</dd>":
         "<dt>Impact</dt><dd>From −10 (severe conflict) to +10 (close cooperation). The value depends on the type of event, not on the individual case.</dd>",
-    "<dt>Erwähnungen</dt><dd>Wie oft das Ereignis in den Artikeln vorkam.</dd>": "<dt>Mentions</dt><dd>How often the event appeared in the articles.</dd>",
+    "<dt>Erwähnungen</dt><dd>Wie oft das Ereignis in den Artikeln der ersten Viertelstunde vorkam.</dd>": "<dt>Mentions</dt><dd>How often the event appeared in the articles of the first quarter of an hour.</dd>",
     "<dt>Quellen</dt><dd>Wie viele verschiedene Quellen es erwähnten.</dd>": "<dt>Sources</dt><dd>How many different sources mentioned it.</dd>",
     "<h4>Den Tag abspielen</h4>": "<h4>Playing the day</h4>",
     "„Tag abspielen“ lässt die Meldungen in der Reihenfolge ihres Eintreffens aufleuchten, 24 Stunden in sechs Minuten. Nach ein paar Sekunden ohne Eingabe treten die meisten Bedienelemente zurück, eine Mausbewegung holt sie wieder.":
@@ -125,6 +126,35 @@ TEXTS = {
     "<dd>Meditation starten oder beenden</dd>": "<dd>Start or end meditation</dd>",
     "<dd>Musik in der Meditation ein oder aus</dd>": "<dd>Meditation music on or off</dd>",
     "<dd>Diese Anleitung öffnen oder schließen</dd>": "<dd>Open or close this guide</dd>",
+    # Gewichtung
+    '>Gewichtung</button>': '>Weighting</button>',
+    ">Wie gewichtet wird<": ">How things are weighted<",
+    "Kein Medium zählt von sich aus mehr als ein anderes. Weder Größe noch Ruf noch Land einer Redaktion gehen in die Rechnung ein. Gezählt wird nur, wie oft und von wie vielen berichtet wird.":
+        "No outlet counts for more than another in itself. The size, reputation or country of a newsroom plays no part. All that counts is how often something is reported, and by how many.",
+    ">Ein Punkt: Erwähnungen<": ">A point: mentions<",
+    "Jeder Punkt steht für ein Ereignis, nicht für einen Artikel. Ein Artikel kann mehrere Ereignisse enthalten, und mehrere Artikel können dasselbe Ereignis nennen. Größe und Helligkeit hängen an der Zahl der Erwähnungen. GDELT zählt sie nur in der Viertelstunde, in der das Ereignis zum ersten Mal auftaucht. Nennt ein Artikel es mehrmals, zählt das mit. Was später noch berichtet wird, erhöht die Zahl nicht mehr.":
+        "Each point stands for an event, not for an article. One article can contain several events, and several articles can mention the same event. Size and brightness depend on the number of mentions. GDELT counts them only in the quarter of an hour in which the event first appears. If one article mentions it several times, each mention counts. Anything reported later no longer raises the number.",
+    "Die Wirkung wächst gedämpft, sonst würden wenige Ereignisse alles überstrahlen. Verglichen mit einem Ereignis, das einmal erwähnt wurde, gilt ungefähr:":
+        "The effect is dampened as it grows, otherwise a few events would outshine everything else. Compared with an event mentioned once, roughly:",
+    "<dt>10 Erwähnungen</dt><dd>gut doppelt so hell und groß</dd>":
+        "<dt>10 mentions</dt><dd>a little over twice as bright and large</dd>",
+    "<dt>50 Erwähnungen</dt><dd>knapp fünfmal so hell, gut viermal so groß</dd>":
+        "<dt>50 mentions</dt><dd>nearly five times as bright, over four times as large</dd>",
+    "<dt>250 und mehr</dt><dd>knapp neunmal so hell, gut siebenmal so groß. Mehr geht nicht.</dd>":
+        "<dt>250 or more</dt><dd>nearly nine times as bright, over seven times as large. This is the maximum.</dd>",
+    ">Die meisten Ereignisse haben höchstens zehn Erwähnungen.<": ">Most events have ten mentions or fewer.<",
+    ">Farbe und Mittelwerte<": ">Colour and averages<",
+    "Die Tonalität eines Ereignisses ist der Durchschnitt der Artikel, die es in dieser Viertelstunde nennen. Wo sich Punkte überlagern, bestimmen helle Punkte die Mischfarbe stärker. Bei den Zahlen ist es anders: Im Tagesmittel und im Mittel eines Landes zählt jedes Ereignis gleich viel, ob oft oder nur einmal erwähnt.":
+        "The tone of an event is the average of the articles that mention it in that quarter of an hour. Where points overlap, bright ones shape the mixed colour more. The figures work differently: in the average for the day or for a country, every event counts the same, whether mentioned often or just once.",
+    ">Themen: verschiedene Medien<": ">Topics: different outlets<",
+    "In der Themenliste zählen nicht die Erwähnungen, sondern wie viele verschiedene Medien mit eigenem Text berichten. Artikel gehören zu einem Thema, wenn ihre Adressen dieselben zwei kennzeichnenden Wörter enthalten. Trägt derselbe Text überall dieselbe Überschrift in der Adresse, etwa bei einer Agenturmeldung, zählt er nur einmal. Weltweit braucht ein Thema mindestens sechs Medien, in einem Land drei. Findet sich dort zu wenig, füllen einzelne Berichte die Liste auf.":
+        "The topic list does not count mentions but how many different outlets report with a text of their own. Articles belong to one topic if their web addresses share the same two distinctive words. If the same text carries the same headline in its address everywhere, such as an agency report, it counts only once. Worldwide a topic needs at least six outlets, within a country three. If too little is found there, single reports fill the list.",
+    ">Bögen und Klang<": ">Arcs and sound<",
+    "Gezeichnet werden bis zu 1.500 Bögen mit den meisten Erwähnungen, je Ortspaar nur einer. Im Klang ertönen aus jeder Viertelstunde die zwei meisterwähnten Ereignisse an verschiedenen Orten.":
+        "Up to 1,500 arcs with the most mentions are drawn, only one for each pair of places. In the sound, the two most mentioned events at different places are heard for each quarter of an hour.",
+    ">Was das Bild verzerrt<": ">What distorts the picture<",
+    "Wo es viele Online-Medien gibt, entstehen mehr Punkte. Eine helle Gegend heißt deshalb: Hier wird viel berichtet. Sie heißt nicht, dass dort mehr geschieht oder dass es wichtiger ist. Das gleichen wir nicht aus.":
+        "Places with many online outlets produce more points. A bright region therefore means that much is reported there. It does not mean that more happens there or that it matters more. We do not correct for this.",
     "Woher die Daten stammen": "Where the data comes from",
     "<p>Die Ereignisse kommen von <a": "<p>The events come from <a",
     ", einem frei zugänglichen Projekt, das Online-Nachrichten aus aller Welt automatisch auswertet. Beim Lesen solltest du drei Dinge im Kopf behalten:":

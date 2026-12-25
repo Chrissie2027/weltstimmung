@@ -175,7 +175,7 @@ footer button,#play{font-size:13px;padding:2px 0}#bar{height:40px}#ramp{margin:2
 <div id="hint"><button id="zmusic" title="Taste T"></button><button id="zfull" title="Taste F">Vollbild</button><button id="zend" title="Taste Esc">Beenden (Esc)</button></div>
 <a id="legal" href="impressum.html" hidden>Impressum und Datenschutz</a>
 <dialog id="help" aria-labelledby="helptitle">
-<div class="top"><h2 id="helptitle">Was du hier siehst</h2><button data-to="h-bild">Erklärung</button><button data-to="h-bedienung">Bedienung</button><button data-to="h-tasten">Tasten</button><button id="helpclose">Schließen</button></div>
+<div class="top"><h2 id="helptitle">Was du hier siehst</h2><button data-to="h-bild">Erklärung</button><button data-to="h-bedienung">Bedienung</button><button data-to="h-tasten">Tasten</button><button data-to="h-gewicht">Gewichtung</button><button id="helpclose">Schließen</button></div>
 <div class="body" tabindex="0" role="region" aria-label="Erklärung und Bedienungsanleitung">
 <h3 id="h-bild">Die Nachrichten eines Tages als Licht</h3>
 <p>Jeder Lichtpunkt ist ein Ereignis, über das an diesem Tag irgendwo auf der Welt berichtet wurde: ein Treffen, ein Protest, ein Angriff, eine Hilfszusage. Er sitzt an dem Ort, an dem es laut Meldung geschah. Schaltest du die Weltkarte aus, erkennst du die Umrisse der Kontinente trotzdem: Sie entstehen aus den Nachrichten selbst.</p>
@@ -185,7 +185,7 @@ footer button,#play{font-size:13px;padding:2px 0}#bar{height:40px}#ramp{margin:2
 <div class="ramp"></div><div class="row"><span>Angst</span><span>Ruhe</span><span>Hoffnung</span></div>
 <p style="margin-top:12px">Normalerweise gelten die Farben <em>relativ zum Tag</em>: <span id="midcolor">Gold</span> ist der mittlere Wert des Tages, die Enden sind die besonders negativen und besonders positiven Berichte. Um Tage miteinander zu vergleichen, schalte unten rechts auf die <em>feste Skala</em> um. Wo sich viele Punkte überlagern, siehst du die Farbe ihres Durchschnitts.</p>
 <h4>Größe und Helligkeit: das Medienecho</h4>
-<p>Je öfter ein Ereignis erwähnt wurde, desto größer und heller leuchtet es.</p>
+<p>Je öfter ein Ereignis erwähnt wurde, desto größer und heller leuchtet es. Genaueres steht unter „Gewichtung“.</p>
 <h4>Form: Konflikt oder Kooperation</h4>
 <div class="shapes"><span><svg width="44" height="44" viewBox="-22 -22 44 44" aria-hidden="true"><g stroke="#269eff" stroke-width="1.3" stroke-linecap="round"><path d="M-19 0H19M-9-16 9 16M9-16-9 16M-13-7 13 7M-6 13 6-13"/></g><circle r="4.5" fill="#fff"/></svg>Konflikt: Stern mit Strahlen</span><span><svg width="44" height="44" viewBox="-22 -22 44 44" aria-hidden="true"><defs><radialGradient id="hg"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffd680"/><stop offset="1" stop-color="#ffd680" stop-opacity="0"/></radialGradient></defs><circle r="21" fill="url(#hg)"/></svg>Kooperation: weiches Glühen</span></div>
 <p>Die Strahlen erkennst du erst bei größeren Punkten oder wenn du heranzoomst.</p>
@@ -210,7 +210,7 @@ footer button,#play{font-size:13px;padding:2px 0}#bar{height:40px}#ramp{margin:2
 <dl>
 <dt>Tonalität</dt><dd>Unter null überwiegen negative Wörter, über null positive.</dd>
 <dt>Wirkung</dt><dd>Von −10 (schwerer Konflikt) bis +10 (enge Kooperation). Der Wert hängt an der Art des Ereignisses, nicht am Einzelfall.</dd>
-<dt>Erwähnungen</dt><dd>Wie oft das Ereignis in den Artikeln vorkam.</dd>
+<dt>Erwähnungen</dt><dd>Wie oft das Ereignis in den Artikeln der ersten Viertelstunde vorkam.</dd>
 <dt>Quellen</dt><dd>Wie viele verschiedene Quellen es erwähnten.</dd>
 </dl>
 <h4>Den Tag abspielen</h4>
@@ -245,6 +245,25 @@ footer button,#play{font-size:13px;padding:2px 0}#bar{height:40px}#ramp{margin:2
 <dt><kbd>T</kbd></dt><dd>Musik in der Meditation ein oder aus</dd>
 <dt><kbd>H</kbd></dt><dd>Diese Anleitung öffnen oder schließen</dd>
 </dl>
+<h3 id="h-gewicht">Wie gewichtet wird</h3>
+<p>Kein Medium zählt von sich aus mehr als ein anderes. Weder Größe noch Ruf noch Land einer Redaktion gehen in die Rechnung ein. Gezählt wird nur, wie oft und von wie vielen berichtet wird.</p>
+<h4>Ein Punkt: Erwähnungen</h4>
+<p>Jeder Punkt steht für ein Ereignis, nicht für einen Artikel. Ein Artikel kann mehrere Ereignisse enthalten, und mehrere Artikel können dasselbe Ereignis nennen. Größe und Helligkeit hängen an der Zahl der Erwähnungen. GDELT zählt sie nur in der Viertelstunde, in der das Ereignis zum ersten Mal auftaucht. Nennt ein Artikel es mehrmals, zählt das mit. Was später noch berichtet wird, erhöht die Zahl nicht mehr.</p>
+<p>Die Wirkung wächst gedämpft, sonst würden wenige Ereignisse alles überstrahlen. Verglichen mit einem Ereignis, das einmal erwähnt wurde, gilt ungefähr:</p>
+<dl>
+<dt>10 Erwähnungen</dt><dd>gut doppelt so hell und groß</dd>
+<dt>50 Erwähnungen</dt><dd>knapp fünfmal so hell, gut viermal so groß</dd>
+<dt>250 und mehr</dt><dd>knapp neunmal so hell, gut siebenmal so groß. Mehr geht nicht.</dd>
+</dl>
+<p>Die meisten Ereignisse haben höchstens zehn Erwähnungen.</p>
+<h4>Farbe und Mittelwerte</h4>
+<p>Die Tonalität eines Ereignisses ist der Durchschnitt der Artikel, die es in dieser Viertelstunde nennen. Wo sich Punkte überlagern, bestimmen helle Punkte die Mischfarbe stärker. Bei den Zahlen ist es anders: Im Tagesmittel und im Mittel eines Landes zählt jedes Ereignis gleich viel, ob oft oder nur einmal erwähnt.</p>
+<h4>Themen: verschiedene Medien</h4>
+<p>In der Themenliste zählen nicht die Erwähnungen, sondern wie viele verschiedene Medien mit eigenem Text berichten. Artikel gehören zu einem Thema, wenn ihre Adressen dieselben zwei kennzeichnenden Wörter enthalten. Trägt derselbe Text überall dieselbe Überschrift in der Adresse, etwa bei einer Agenturmeldung, zählt er nur einmal. Weltweit braucht ein Thema mindestens sechs Medien, in einem Land drei. Findet sich dort zu wenig, füllen einzelne Berichte die Liste auf.</p>
+<h4>Bögen und Klang</h4>
+<p>Gezeichnet werden bis zu 1.500 Bögen mit den meisten Erwähnungen, je Ortspaar nur einer. Im Klang ertönen aus jeder Viertelstunde die zwei meisterwähnten Ereignisse an verschiedenen Orten.</p>
+<h4>Was das Bild verzerrt</h4>
+<p>Wo es viele Online-Medien gibt, entstehen mehr Punkte. Eine helle Gegend heißt deshalb: Hier wird viel berichtet. Sie heißt nicht, dass dort mehr geschieht oder dass es wichtiger ist. Das gleichen wir nicht aus.</p>
 <h3>Woher die Daten stammen</h3>
 <p>Die Ereignisse kommen von <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer" style="color:#ffd680">GDELT</a>, einem frei zugänglichen Projekt, das Online-Nachrichten aus aller Welt automatisch auswertet. Beim Lesen solltest du drei Dinge im Kopf behalten:</p>
 <dl>
