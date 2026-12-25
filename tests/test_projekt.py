@@ -98,6 +98,21 @@ class Laden(WithData):
         self.files[bad] = answer(lines=[line(2, bad, "u")])
         self.assertEqual(self.load().id.tolist(), [1, 2])
 
+    def test_beschaedigtes_archiv_bricht_nichts_ab(self):
+        good, bad = "20260115000000", "20260115001500"
+        raw = io.BytesIO()
+        with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("a", "hallo welt " * 500)
+        broken = bytearray(raw.getvalue())
+        broken[31:33] = b"\xff\xff"  # Anfang der gepackten Daten
+        self.files = {good: answer(lines=[line(1, good, "u")]), bad: answer(raw=bytes(broken))}
+        self.assertEqual(self.load().id.tolist(), [1])
+
+    def test_verstuemmelte_zahl_kostet_nur_ihre_zeile(self):
+        s = "20260115000000"
+        self.files[s] = answer(lines=[line(1, s, "u"), line(2, s, "u", lat="-4#.5"), line(3, s, "u", a1_lon="x")])
+        self.assertEqual(self.load().id.tolist(), [1, 3])
+
     def test_fertiger_tag_kommt_aus_dem_zwischenspeicher(self):
         self.files["20260115000000"] = answer(lines=[line(1, "20260115000000", "u")])
         self.load()

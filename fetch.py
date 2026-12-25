@@ -4,6 +4,7 @@ import io
 import os
 import time
 import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -41,6 +42,7 @@ COLUMNS = {
     59: "added",
     60: "url",
 }
+DECIMALS = ["goldstein", "tone", "a1_lat", "a1_lon", "a2_lat", "a2_lon", "lat", "lon"]
 
 
 def _file_urls(day: date, kind: str = "export") -> list[str]:
@@ -62,7 +64,7 @@ def _download(url: str) -> pd.DataFrame | None | bool:
             r.raise_for_status()
             with zipfile.ZipFile(io.BytesIO(r.content)) as z:
                 raw = z.read(z.namelist()[0])
-            return pd.read_csv(
+            df = pd.read_csv(
                 io.BytesIO(raw),
                 sep="\t",
                 header=None,
@@ -70,7 +72,10 @@ def _download(url: str) -> pd.DataFrame | None | bool:
                 dtype={6: str, 16: str, 26: str, 52: str, 53: str, 60: str},
                 quoting=3,
             ).rename(columns=COLUMNS)
-        except (requests.RequestException, zipfile.BadZipFile, ValueError, IndexError):  # auch leere oder kaputte Dateien
+            # Eine verstümmelte Zahl soll nur ihre Zeile kosten, nicht den ganzen Lauf
+            df[DECIMALS] = df[DECIMALS].apply(pd.to_numeric, errors="coerce")
+            return df
+        except (requests.RequestException, zipfile.BadZipFile, zlib.error, EOFError, ValueError, IndexError):  # auch leere oder kaputte Dateien
             continue
     return False
 

@@ -8,7 +8,7 @@
 <meta name="description" content="Die Nachrichten des Tages als Lichtpunkte auf einem drehbaren Globus. Die Farbe zeigt, ob negativ oder positiv berichtet wird. Stündlich aktualisiert.">
 <!--ONLINE-->
 <style>
-:root{--ink:#d6d6e2;--dim:#8f91aa;--line:#2b2d42;--serif:"Noto Serif","Source Serif 4",Georgia,serif;--sans:"Noto Sans","Segoe UI",system-ui,sans-serif}
+:root{color-scheme:dark;--ink:#d6d6e2;--dim:#8f91aa;--line:#2b2d42;--serif:"Noto Serif","Source Serif 4",Georgia,serif;--sans:"Noto Sans","Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#040510;color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden}
 #gl{position:fixed;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
@@ -45,7 +45,7 @@ body.still header,body.still #views,body.still #text,body.still #topics{opacity:
 #zoom button{min-width:32px;text-align:right;font:300 24px/1.2 var(--serif)}
 #zoom #zreset{font:14px var(--sans);font-variant-numeric:tabular-nums}
 body.still #zoom{opacity:0;pointer-events:none}
-#card{position:fixed;right:36px;top:128px;width:290px;max-height:calc(100vh - 320px);overflow:auto;padding:14px 16px 12px;background:#090a18f2;border:1px solid var(--line);z-index:2}
+#card{position:fixed;right:36px;top:146px;width:290px;max-height:calc(100vh - 338px);overflow:auto;padding:14px 16px 12px;background:#090a18f2;border:1px solid var(--line);z-index:2}
 #card[hidden]{display:none}
 #card h2{font:400 18px/1.35 var(--serif);margin:0 28px 2px 0;color:#fff;overflow-wrap:anywhere}
 #card p{margin:0 0 8px;overflow-wrap:anywhere}
@@ -57,7 +57,7 @@ body.still #zoom{opacity:0;pointer-events:none}
 #close{position:absolute;right:12px;top:8px;font-size:20px}
 #mark{position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border:1.5px solid #fff;border-radius:50%;pointer-events:none;opacity:0}
 body.info #zoom,body.list #zoom{right:350px}
-#topics{position:fixed;right:36px;top:128px;width:290px;max-height:calc(100vh - 300px);overflow:auto;padding:14px 16px 8px;background:#090a18f7;border:1px solid var(--line);z-index:1;transition:opacity .5s}
+#topics{position:fixed;right:36px;top:146px;width:290px;max-height:calc(100vh - 318px);overflow:auto;padding:14px 16px 8px;background:#090a18f7;border:1px solid var(--line);z-index:1;transition:opacity .5s}
 #topics[hidden],body.info #topics{display:none}
 #topics h2{font:400 18px/1.35 var(--serif);margin:0 28px 6px 0;color:#fff}
 #topics p{margin:0 0 8px;color:var(--dim);font-size:13px}
@@ -382,7 +382,7 @@ const MAP=[];function loadMap(map){MAP.push(...Object.entries(map).map(([k,v])=>
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.SHORT,true,4,0);return{vao,n:raw.length/4,k:k=='coast'?.30:.13}}))}
 // Online liegen Kartentexte und Weltkarte in einer eigenen Datei, die erst nach dem ersten Bild geladen wird
 let extra=null,LANDS=DATA.lands;
-function loadExtra(){return extra??=new Promise((ok,no)=>{if(!DATA.extra)return ok();const s=document.createElement('script');window.EXTRA=x=>{x.details.forEach((d,i)=>DATA.days[i].details=d);loadMap(x.map);LANDS=x.lands;ok()};s.src=DATA.extra;s.onerror=()=>{extra=null;s.remove();no(Error('Texte nicht erreichbar'))};document.head.append(s)})}
+function loadExtra(){return extra??=new Promise((ok,no)=>{if(!DATA.extra)return ok();const s=document.createElement('script');window.EXTRA=x=>{x.details.forEach((d,i)=>DATA.days[i].details=d);loadMap(x.map);LANDS=x.lands;ok()};s.src=DATA.extra;s.onerror=()=>{extra=null;s.remove();no(Error('Texte nicht erreichbar'))};document.head.append(s)}).then(()=>{landSelect($('landstart'),'Oder ein Land wählen …');ui()})}
 if(DATA.map){loadMap(DATA.map);delete DATA.map}
 let mapOn=true,mapK=0;const hasMap=v=>v<3; // Globus, Innenhimmel, Gezeiten
 let W=0,H=0,targets=[];
@@ -424,7 +424,9 @@ function note(i,at){const f=day.f,o=i*6,n=norm(f[o+3]*100),g=f[o+4],e=f[o+5],bas
 function step(i){if(!soundOn||!ac)return;const l=day.notes[i];l.forEach((k,j)=>note(k,(i%2?l.length-1-j:j)/3*STEP)); // zwei Töne, dann eine Pause; abwechselnd auf- und absteigend
  const m=Math.max(-1,Math.min(1,(norm(day.tone[i])-norm(day.mean))*3));for(const d of drone){d.o.frequency.setTargetAtTime(d.f*2**(m*2/12),ac.currentTime,.8);d.g.gain.setTargetAtTime(.035,ac.currentTime,.5)}}
 const STEP=3.75; // Sekunden je Viertelstunde, ein Tag dauert sechs Minuten
-function syncSound(){if(!ac)return;if(soundOn)ac.resume();master.gain.setTargetAtTime(soundOn&&playing?.9:0,ac.currentTime,.15)}
+function syncSound(){if(!ac)return;if(soundOn||music)ac.resume();master.gain.setTargetAtTime(soundOn&&playing&&!document.hidden?.9:0,ac.currentTime,.15)}
+// Im Hintergrund steht das Bild still, dann soll auch der Grundton schweigen; die Bildschirmsperre verfällt dabei und wird neu verlangt
+document.addEventListener('visibilitychange',()=>{syncSound();if(zen&&!document.hidden)keepAwake()});
 function setPlay(p){if(p&&now>=day.src.end)now=0;playing=p;lastStep=-1;syncSound();ui()}
 
 // ---- Bedienung
@@ -464,7 +466,7 @@ $('topicsbtn').onclick=()=>showTopics($('topics').hidden||!$('card').hidden); //
 {const[q,by]=DATA.days[0].impulse;$('impulse').querySelector('blockquote').textContent=q;$('impulse').querySelector('small').textContent='Angeregt von: '+by}
 const wide=matchMedia('(min-width:1100px) and (min-height:640px)').matches;
 function endIntro(tour){if(!document.body.classList.contains('intro'))return;document.body.classList.remove('intro');document.activeElement?.blur();if(tour)setPlay(true);else if(wide)showTopics(true)}
-function ready(){$('startmood').textContent=day.mood;$('wait').hidden=true;$('gotour').hidden=$('golook').hidden=false;$('gotour').focus({preventScroll:true});setTimeout(()=>loadExtra().then(()=>{landSelect($('landstart'),'Oder ein Land wählen …');ui();landFromUrl()},()=>{mapOn=false;ui()}).catch(()=>{}),300);resume()}
+function ready(){$('startmood').textContent=day.mood;$('wait').hidden=true;$('gotour').hidden=$('golook').hidden=false;$('gotour').focus({preventScroll:true});setTimeout(()=>loadExtra().then(landFromUrl,()=>{mapOn=false;ui()}).catch(()=>{}),300);resume()}
 // Eine Adresse mit ?land=… öffnet direkt dieses Land
 let resumed=false;const askedLand=new URLSearchParams(location.search).get('land');
 function landFromUrl(){if(!askedLand)return;const c=LANDS.codes.find(c=>LANDS.names[c][2]==askedLand);if(!c||!landInfo(c)){cleanUrl();return}const open=!$('topics').hidden;endIntro(false);setLand(c,!resumed);if(resumed)showTopics(open)}
@@ -480,6 +482,9 @@ const choice=()=>`wahl=${[to,lang,+mapOn,+relative,+!$('topics').hidden].join('-
 $('fresh').onclick=()=>location.replace(`${location.pathname}?stand=${Date.now()}&${choice()}`);
 // Andere Sprache: dieselbe Ansicht, im Einstieg nur die Palette mitnehmen
 document.querySelectorAll('.other').forEach(a=>{a.href=DATA.other;a.onclick=()=>{const q=document.body.classList.contains('intro')?paletteQuery():choice();a.href=DATA.other+(q?'?'+q:'')}});
+// Handys nehmen Seiten im Hintergrund die Grafik weg: danach mit derselben Ansicht neu laden, sonst bliebe das Bild schwarz
+canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
+canvas.addEventListener('webglcontextrestored',()=>{const q=document.body.classList.contains('intro')?paletteQuery():choice();location.replace(location.pathname+(q?'?'+q:''))});
 function resume(){const w=/^(\d)-([01])-([01])-([01])-([01])$/.exec(new URLSearchParams(location.search).get('wahl')||'');if(!w)return;resumed=true;cleanUrl();
  const[v,l,m,s,t]=w.slice(1).map(Number);endIntro(false);if(VIEWS[v])setView(v);if(l!=lang&&!$('lang').hidden)$('lang').click();if(m!=+mapOn)$('map').click();if(s!=+relative)$('scale').click();showTopics(!!t)}
 // ---- Anleitung
@@ -608,7 +613,8 @@ let musicOn=true;const musicUi=()=>$('zmusic').textContent=musicOn?'Musik an':'M
 function startZen(){if(zen)return;closeCard();const A=axes(cam);
  zen={t:0,k:0,seg:0,start:to,yaw:null,prev:null,saved:{now,play},from:{e:[cam.tx,cam.ty,cam.tz].map((v,i)=>v+A.z[i]*cam.dist),yaw:cam.yaw,pitch:cam.pitch,fov:cam.fov}};
  playing=false;syncSound();document.activeElement?.blur();document.body.classList.add('zen');musicUi();showHint();if(musicOn)startMusic();
- navigator.wakeLock?.request('screen').then(l=>zen?zen.lock=l:l.release()).catch(()=>{});ui()}
+ keepAwake();ui()}
+function keepAwake(){navigator.wakeLock?.request('screen').then(l=>zen?zen.lock=l:l.release()).catch(()=>{})}
 function endZen(){if(!zen)return;const z=zen,v=VIEWS[to];zen=null;z.lock?.release?.();stopMusic();document.body.classList.remove('zen','hint');now=z.saved.now;play=z.saved.play;lastBase=base();
  Object.assign(goal,{yaw:near2pi(v.yaw,cam.yaw),pitch:v.pitch,dist:base(),fov:v.fov,exp:v.exp,arc:v.arc??1,tx:0,ty:0,tz:0});sway=0;lastInput=performance.now();ui()}
 $('zen').onclick=startZen;$('zend').onclick=endZen;$('zfull').onclick=full;
