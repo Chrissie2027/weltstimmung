@@ -170,7 +170,7 @@ footer button,#play{font-size:13px;padding:2px 0}#bar{height:40px}#ramp{margin:2
 <div class="top"><h2 id="helptitle">Was du hier siehst</h2><button data-to="h-bild">Erklärung</button><button data-to="h-bedienung">Bedienung</button><button data-to="h-tasten">Tasten</button><button id="helpclose">Schließen</button></div>
 <div class="body" tabindex="0" role="region" aria-label="Erklärung und Bedienungsanleitung">
 <h3 id="h-bild">Die Nachrichten eines Tages als Licht</h3>
-<p>Jeder Lichtpunkt ist ein Ereignis, über das an diesem Tag irgendwo auf der Welt berichtet wurde: ein Treffen, ein Protest, ein Angriff, eine Hilfszusage. Er sitzt an dem Ort, an dem es laut Meldung geschah. Eine Landkarte ist nicht nötig, die Umrisse der Kontinente entstehen aus den Nachrichten selbst.</p>
+<p>Jeder Lichtpunkt ist ein Ereignis, über das an diesem Tag irgendwo auf der Welt berichtet wurde: ein Treffen, ein Protest, ein Angriff, eine Hilfszusage. Er sitzt an dem Ort, an dem es laut Meldung geschah. Schaltest du die Weltkarte aus, erkennst du die Umrisse der Kontinente trotzdem: Sie entstehen aus den Nachrichten selbst.</p>
 <p id="helpday"></p>
 <h4>Farbe: der Ton der Berichte</h4>
 <p>Die Farbe zeigt, ob die Artikel eher negative oder eher positive Wörter verwenden. „Angst“, „Ruhe“ und „Hoffnung“ sind unsere Namen für diese Skala. Gemessen wird der Wortlaut der Berichte, nicht das Gefühl der Menschen vor Ort.</p>
@@ -219,7 +219,7 @@ footer button,#play{font-size:13px;padding:2px 0}#bar{height:40px}#ramp{margin:2
 <dt>Quellen</dt><dd>Alle Sprachen oder nur englischsprachige Quellen. Bei nur englischen wiegen die USA deutlich schwerer.</dd>
 <dt>Farben</dt><dd>Relativ zum Tag oder feste Skala.</dd>
 <dt>Palette</dt><dd>Blau–Orange lässt sich auch bei Farbsehschwäche gut unterscheiden. Die Wahl steht in der Adresse der Seite. Setzt du danach ein Lesezeichen, bleibt sie erhalten.</dd>
-<dt>Weltkarte</dt><dd>Blendet Küsten und Grenzen ein, bei Globus, Innenhimmel und Gezeiten.</dd>
+<dt>Weltkarte</dt><dd>Blendet Küsten und Grenzen ein oder aus, bei Globus, Innenhimmel und Gezeiten.</dd>
 </dl>
 <h3 id="h-tasten">Tasten</h3>
 <dl>
@@ -384,7 +384,7 @@ const MAP=[];function loadMap(map){MAP.push(...Object.entries(map).map(([k,v])=>
 let extra=null,LANDS=DATA.lands;
 function loadExtra(){return extra??=new Promise((ok,no)=>{if(!DATA.extra)return ok();const s=document.createElement('script');window.EXTRA=x=>{x.details.forEach((d,i)=>DATA.days[i].details=d);loadMap(x.map);LANDS=x.lands;ok()};s.src=DATA.extra;s.onerror=()=>{extra=null;s.remove();no(Error('Texte nicht erreichbar'))};document.head.append(s)})}
 if(DATA.map){loadMap(DATA.map);delete DATA.map}
-let mapOn=false,mapK=0;const hasMap=v=>v<3; // Globus, Innenhimmel, Gezeiten
+let mapOn=true,mapK=0;const hasMap=v=>v<3; // Globus, Innenhimmel, Gezeiten
 let W=0,H=0,targets=[];
 function target(w,h){const t=gl.createTexture(),f=gl.createFramebuffer();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);
  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
@@ -464,7 +464,7 @@ $('topicsbtn').onclick=()=>showTopics($('topics').hidden||!$('card').hidden); //
 {const[q,by]=DATA.days[0].impulse;$('impulse').querySelector('blockquote').textContent=q;$('impulse').querySelector('small').textContent='Angeregt von: '+by}
 const wide=matchMedia('(min-width:1100px) and (min-height:640px)').matches;
 function endIntro(tour){if(!document.body.classList.contains('intro'))return;document.body.classList.remove('intro');document.activeElement?.blur();if(tour)setPlay(true);else if(wide)showTopics(true)}
-function ready(){$('startmood').textContent=day.mood;$('wait').hidden=true;$('gotour').hidden=$('golook').hidden=false;$('gotour').focus({preventScroll:true});setTimeout(()=>loadExtra().then(()=>{landSelect($('landstart'),'Oder ein Land wählen …');ui();landFromUrl()}).catch(()=>{}),300);resume()}
+function ready(){$('startmood').textContent=day.mood;$('wait').hidden=true;$('gotour').hidden=$('golook').hidden=false;$('gotour').focus({preventScroll:true});setTimeout(()=>loadExtra().then(()=>{landSelect($('landstart'),'Oder ein Land wählen …');ui();landFromUrl()},()=>{mapOn=false;ui()}).catch(()=>{}),300);resume()}
 // Eine Adresse mit ?land=… öffnet direkt dieses Land
 let resumed=false;const askedLand=new URLSearchParams(location.search).get('land');
 function landFromUrl(){if(!askedLand)return;const c=LANDS.codes.find(c=>LANDS.names[c][2]==askedLand);if(!c||!landInfo(c)){cleanUrl();return}const open=!$('topics').hidden;endIntro(false);setLand(c,!resumed);if(resumed)showTopics(open)}
@@ -481,7 +481,7 @@ $('fresh').onclick=()=>location.replace(`${location.pathname}?stand=${Date.now()
 // Andere Sprache: dieselbe Ansicht, im Einstieg nur die Palette mitnehmen
 document.querySelectorAll('.other').forEach(a=>{a.href=DATA.other;a.onclick=()=>{const q=document.body.classList.contains('intro')?paletteQuery():choice();a.href=DATA.other+(q?'?'+q:'')}});
 function resume(){const w=/^(\d)-([01])-([01])-([01])-([01])$/.exec(new URLSearchParams(location.search).get('wahl')||'');if(!w)return;resumed=true;cleanUrl();
- const[v,l,m,s,t]=w.slice(1).map(Number);endIntro(false);if(VIEWS[v])setView(v);if(l!=lang&&!$('lang').hidden)$('lang').click();if(m)$('map').click();if(s!=+relative)$('scale').click();showTopics(!!t)}
+ const[v,l,m,s,t]=w.slice(1).map(Number);endIntro(false);if(VIEWS[v])setView(v);if(l!=lang&&!$('lang').hidden)$('lang').click();if(m!=+mapOn)$('map').click();if(s!=+relative)$('scale').click();showTopics(!!t)}
 // ---- Anleitung
 const help=$('help');
 function toggleHelp(){if(help.open){help.close();return}
@@ -654,7 +654,7 @@ function frame(ts){const dt=Math.min(.05,Math.max(0,(ts-last)/1000));last=ts;clo
  const M=matrix(),t0=targets[0];gl.bindFramebuffer(gl.FRAMEBUFFER,t0.f);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
  for(const[P,vao]of[[PP,day.vao],[PA,day.avao]]){const u=P.u;gl.useProgram(P.p);gl.bindVertexArray(vao);gl.uniformMatrix4fv(u.uVP,false,M.m);gl.uniform3fv(u.uEye,M.eye);gl.uniform1i(u.uA,from);gl.uniform1i(u.uB,to);gl.uniform1f(u.uMix,mix);gl.uniform1f(u.uTurn,turn);gl.uniform1f(u.uNow,now);gl.uniform1f(u.uPlay,play);gl.uniform1f(u.uNear,zen?zen.k:0);gl.uniform3fv(u.uScale,scale());
   if(P==PP){gl.uniform1f(u.uH,H*Math.min(1,Math.max(1,Z)**-.55));gl.uniform1f(u.uTanF,M.tf*2);gl.uniform1f(u.uLand,landId);gl.uniform1f(u.uLandK,landK);gl.drawArrays(gl.POINTS,0,day.n)}else{gl.uniform1f(u.uArc,.10*cam.arc*(1-.85*landK));gl.drawArraysInstanced(gl.LINE_STRIP,0,48,day.nArc)}}
- mapK+=((mapOn?1:0)-mapK)*(1-Math.exp(-dt*4));const mw=mapK*((hasMap(from)?1-mix:0)+(hasMap(to)?mix:0));
+ mapK+=((mapOn&&MAP.length?1:0)-mapK)*(1-Math.exp(-dt*4));const mw=mapK*((hasMap(from)?1-mix:0)+(hasMap(to)?mix:0));
  if(mw>.004){const u=PM.u;gl.useProgram(PM.p);gl.uniformMatrix4fv(u.uVP,false,M.m);gl.uniform3fv(u.uEye,M.eye);gl.uniform1i(u.uA,hasMap(from)?from:to);gl.uniform1i(u.uB,hasMap(to)?to:from);gl.uniform1f(u.uMix,mix);for(const l of MAP){gl.uniform1f(u.uK,l.k*mw);gl.bindVertexArray(l.vao);gl.drawArrays(gl.LINES,0,l.n)}}
  gl.bindVertexArray(emptyVAO);gl.disable(gl.BLEND);for(let i=1;i<targets.length;i++){quad(PD,targets[i],targets[i-1]);gl.drawArrays(gl.TRIANGLES,0,3)}
  gl.enable(gl.BLEND);for(let i=targets.length-1;i>1;i--){quad(PU,targets[i-1],targets[i]);gl.uniform1f(PU.u.uK,.8);gl.drawArrays(gl.TRIANGLES,0,3)}

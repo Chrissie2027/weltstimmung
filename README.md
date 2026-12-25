@@ -55,7 +55,7 @@ sechs Minuten abspielen, auf Wunsch mit Klang (Tonhöhe = Tonalität, verstimmt 
   sieben Minuten. Die Musik entsteht live im Browser, ohne Aufnahmen oder fremde Kompositionen. T schaltet sie ab, Esc beendet.
 - **Anleitung** (Knopf oben links oder Taste H): erklärt Bild, Darstellungen, Bedienung und Daten direkt auf der Seite. Der Text steht in `web_template.html`.
 - Tasten: 1–5 Darstellung, Leertaste abspielen, Esc ganzer Tag, F Vollbild, S Quellen (englisch/alle Sprachen), P Palette, L Land, K Weltkarte (Globus, Innenhimmel, Gezeiten), + und − Zoom, 0 ganze Ansicht.
-- Die Weltkarte ist anfangs aus. Küsten und Grenzen: [Natural Earth](https://www.naturalearthdata.com/), gemeinfrei.
+- Die Weltkarte ist anfangs an. Küsten und Grenzen: [Natural Earth](https://www.naturalearthdata.com/), gemeinfrei.
 - Klick auf einen Punkt: Art, Akteure, Ort, Zeit, Tonalität und Link zum Artikel. Liegen mehrere Ereignisse an der
   Stelle, blättert man mit Zurück/Weiter. GDELT ordnet das alles automatisch zu, Fehler kommen vor.
 - Maus: ziehen dreht, Mausrad oder Doppelklick zoomt auf den Zeiger, Umschalt + ziehen (oder rechte Taste) verschiebt.

@@ -53,8 +53,8 @@ TEXTS = {
     ">Schließen</button>": ">Close</button>",
     'aria-label="Erklärung und Bedienungsanleitung"': 'aria-label="Explanation and instructions"',
     "Die Nachrichten eines Tages als Licht": "One day’s news as light",
-    "Jeder Lichtpunkt ist ein Ereignis, über das an diesem Tag irgendwo auf der Welt berichtet wurde: ein Treffen, ein Protest, ein Angriff, eine Hilfszusage. Er sitzt an dem Ort, an dem es laut Meldung geschah. Eine Landkarte ist nicht nötig, die Umrisse der Kontinente entstehen aus den Nachrichten selbst.":
-        "Every point of light is an event reported somewhere in the world on this day: a meeting, a protest, an attack, a promise of aid. It sits where the report says it happened. No map is needed, the outlines of the continents emerge from the news itself.",
+    "Jeder Lichtpunkt ist ein Ereignis, über das an diesem Tag irgendwo auf der Welt berichtet wurde: ein Treffen, ein Protest, ein Angriff, eine Hilfszusage. Er sitzt an dem Ort, an dem es laut Meldung geschah. Schaltest du die Weltkarte aus, erkennst du die Umrisse der Kontinente trotzdem: Sie entstehen aus den Nachrichten selbst.":
+        "Every point of light is an event reported somewhere in the world on this day: a meeting, a protest, an attack, a promise of aid. It sits where the report says it happened. Even with the world map switched off you can make out the continents: their outlines emerge from the news itself.",
     "Farbe: der Ton der Berichte": "Colour: the tone of the coverage",
     "Die Farbe zeigt, ob die Artikel eher negative oder eher positive Wörter verwenden. „Angst“, „Ruhe“ und „Hoffnung“ sind unsere Namen für diese Skala. Gemessen wird der Wortlaut der Berichte, nicht das Gefühl der Menschen vor Ort.":
         "Colour shows whether the articles use more negative or more positive words. “Fear”, “calm” and “hope” are our names for this scale. It measures the wording of the reports, not how people on the ground feel.",
@@ -110,8 +110,8 @@ TEXTS = {
     "<dt>Farben</dt><dd>Relativ zum Tag oder feste Skala.</dd>": "<dt>Colours</dt><dd>Relative to the day or on a fixed scale.</dd>",
     "<dd>Blau–Orange lässt sich auch bei Farbsehschwäche gut unterscheiden. Die Wahl steht in der Adresse der Seite. Setzt du danach ein Lesezeichen, bleibt sie erhalten.</dd>":
         "<dd>Blue–orange is easy to tell apart with colour vision deficiency too. Your choice is kept in the page address, so a bookmark set afterwards will remember it.</dd>",
-    "<dt>Weltkarte</dt><dd>Blendet Küsten und Grenzen ein, bei Globus, Innenhimmel und Gezeiten.</dd>":
-        "<dt>World map</dt><dd>Shows coastlines and borders in Globe, Inner Sky and Tides.</dd>",
+    "<dt>Weltkarte</dt><dd>Blendet Küsten und Grenzen ein oder aus, bei Globus, Innenhimmel und Gezeiten.</dd>":
+        "<dt>World map</dt><dd>Shows or hides coastlines and borders in Globe, Inner Sky and Tides.</dd>",
     '<h3 id="h-tasten">Tasten</h3>': '<h3 id="h-tasten">Keys</h3>',
     "</kbd> bis <kbd>5</kbd></dt><dd>Darstellung wählen<": "</kbd> to <kbd>5</kbd></dt><dd>Choose a view<",
     "<kbd>Leertaste</kbd></dt><dd>Tag abspielen oder anhalten<": "<kbd>Space</kbd></dt><dd>Play or pause the day<",
