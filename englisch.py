@@ -14,6 +14,11 @@ TEXTS = {
     "Jeder Lichtpunkt ist ein Ereignis aus den Nachrichten eines Tages. Die Farbe zeigt, ob negativ oder positiv darüber berichtet wird.":
         "Every point of light is an event from one day’s news. Its colour shows whether the coverage is negative or positive.",
     "Die Nachrichten des Tages werden geladen …": "Loading the day’s news …",
+    '<p class="d">Wie weit kommen diese Nachrichten im All? <a href="https://chrissie2027.github.io/starspace/" hreflang="de" style="color:#ffd680;white-space:nowrap">Wie klein wir sind</a></p>':
+        '<p class="d">How far does this news travel into space? <a href="https://chrissie2027.github.io/starspace/" hreflang="de" style="color:#ffd680;white-space:nowrap">See for yourself (in German)</a></p>',
+    ">Die Nachrichten im All</h3>": ">The news in space</h3>",
+    'Das Schwesterprojekt <a href="https://chrissie2027.github.io/starspace/" hreflang="de" style="color:#ffd680">Wie klein wir sind</a> zeigt, wie weit die Meldungen des Tages mit Lichtgeschwindigkeit ins All gekommen wären, von der Erde bis zum Rand des Universums.':
+        'The sister project <a href="https://chrissie2027.github.io/starspace/" hreflang="de" style="color:#ffd680">Wie klein wir sind</a> (in German) shows how far the day’s news would have travelled into space at the speed of light, from Earth to the edge of the universe.',
     ">Impuls des Tages<": ">Question of the day<",
     "'Angeregt von: '": "'Inspired by: '",
     ">Tag erleben<": ">Watch the day<",
